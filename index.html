@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>건짐 사진 고르기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gothic+A1:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: friendly, quick, practical; a tool you use on the bus home
+   IDEA: a photographer's light table and contact sheet, marked up with grease pencil
+   PICTURE: the contact sheet itself; keepers circled in red, rejects crossed out
+   COLOUR and TYPE: lightbox white / night black, ink, grease-pencil red, loupe yellow; Black Han Sans + Gothic A1
+   LAYOUT: modest header, film-strip drop zone, then tabs and the sheet; one column on phones */
+:root{color-scheme:light dark;--bg:light-dark(#fbfbf8,#111214);--card:light-dark(#ffffff,#1b1c1f);--ink:light-dark(#141414,#f2f2ee);--mute:light-dark(#66665f,#a3a39c);--line:light-dark(#e3e2dc,#2d2e32);--red:#e23b2e;--yel:#ffcc33;--film:#161616}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Gothic A1",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3.5vw,48px) max(4vw,14px);max-width:1240px;margin:0 auto}
+h1{font:400 clamp(36px,6vw,52px)/1.05 "Black Han Sans",sans-serif;margin:0 0 8px}
+h1 .o{position:relative;display:inline-block}
+h1 .o svg{position:absolute;inset:-14% -12%;width:124%;height:128%;overflow:visible}
+.lead{max-width:62ch;color:var(--mute);margin:0}
+button,label.btn{font:600 15px/1 "Gothic A1",sans-serif;min-height:44px;padding:0 18px;border-radius:10px;border:1.5px solid var(--ink);background:var(--card);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+button:focus-visible,label.btn:focus-within{outline:3px solid var(--yel);outline-offset:2px}
+.pri{background:var(--ink);color:var(--bg)}
+.red{background:var(--red);border-color:var(--red);color:#fff}
+button:disabled{opacity:.45;cursor:default}
+.strip{margin-top:22px;background:var(--film);border-radius:14px;padding:22px 18px;position:relative;color:#f4f4f0}
+.strip::before,.strip::after{content:"";position:absolute;left:14px;right:14px;height:8px;background:repeating-linear-gradient(90deg,var(--bg) 0 12px,transparent 12px 26px);border-radius:2px;opacity:.9}
+.strip::before{top:7px}.strip::after{bottom:7px}
+.drop{border:2px dashed #555;border-radius:10px;padding:clamp(22px,5vw,46px) 16px;text-align:center;display:grid;gap:12px;justify-items:center;transition:border-color .2s}
+.drop.on{border-color:var(--yel)}
+.drop b{font:400 clamp(24px,4vw,32px)/1.1 "Black Han Sans",sans-serif}
+.drop small{color:#b9b9b2;font-size:14px}
+.drop input{position:absolute;width:1px;height:1px;opacity:0}
+.drop label.btn{background:var(--yel);border-color:var(--yel);color:#111;font-size:17px;padding:0 26px;min-height:52px}
+.prog{height:8px;background:#333;border-radius:9px;overflow:hidden;width:min(420px,100%)}
+.prog i{display:block;height:100%;width:0;background:var(--yel);transition:width .2s}
+.ai{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;margin-top:18px;padding:16px;border:1.5px solid var(--line);border-radius:14px;background:var(--card)}
+.ai p{margin:0;flex:1 1 280px;font-size:15px;color:var(--mute)}
+.ai p strong{color:var(--ink);display:block;font-size:16px}
+.ai .row{display:flex;gap:8px;flex-wrap:wrap}
+.msg{font-size:14px;color:var(--red);flex-basis:100%;margin:0}
+.msg:empty{display:none}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:4px 0 2px;margin-top:22px;position:sticky;top:0;background:var(--bg);z-index:5}
+.tabs button{flex:none;border-color:var(--line);font-weight:600}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tabs em{font-style:normal;opacity:.65;margin-left:2px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin:14px 0 4px;color:var(--mute);font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;margin-top:10px}
+.grp{margin-top:18px}.grp h3{font-size:14px;font-weight:600;color:var(--mute);margin:0}
+.ph{all:unset;cursor:pointer;position:relative;display:block;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:6px 6px 8px;box-shadow:0 1px 0 var(--line)}
+.ph:focus-visible{outline:3px solid var(--yel)}
+.ph img{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:3px;background:#2224}
+.ph.out img{filter:grayscale(.7) brightness(.8)}
+.ph .nm{display:block;font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:5px}
+.ph .bd{position:absolute;top:12px;left:12px;font:800 13px/1 "Gothic A1";padding:5px 7px;border-radius:6px;background:#111d;color:#fff;max-width:calc(100% - 24px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ph .bd.y{background:var(--yel);color:#111}.ph .bd.r{background:var(--red)}
+.ph .tg{display:block;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mk{position:absolute;inset:-4px;width:calc(100% + 8px);height:calc(100% + 8px);pointer-events:none;overflow:visible}
+.mk path{fill:none;stroke:var(--red);stroke-width:3.2;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.empty{padding:40px 0;color:var(--mute);text-align:center}
+.vw{position:fixed;inset:0;background:#0b0b0cf2;z-index:20;display:grid;grid-template-rows:minmax(0,1fr) auto;color:#f2f2ee}
+.vw[hidden]{display:none}
+.vw .stage{display:grid;place-items:center;padding:12px;min-height:0}
+.vw .stage img{max-width:100%;max-height:100%;object-fit:contain;border-radius:4px}
+.vw .info{padding:14px max(4vw,14px) 18px;background:#161618;display:grid;gap:10px}
+.vw .info h2{margin:0;font-size:17px;overflow-wrap:anywhere}
+.vw .info p{margin:0;font-size:15px;color:#c9c9c2}
+.vw .chips{display:flex;flex-wrap:wrap;gap:6px}
+.vw .chips span{font-size:13px;padding:4px 9px;border-radius:20px;background:#2a2a2e}
+.vw .chips span.r{background:var(--red)}.vw .chips span.y{background:var(--yel);color:#111}
+.vw .ctl{display:flex;flex-wrap:wrap;gap:8px}
+.vw .ctl button{background:#222;color:#f2f2ee;border-color:#444}
+.vw .ctl .k[aria-pressed=true]{background:var(--red);border-color:var(--red)}
+.vw .ctl .x[aria-pressed=true]{background:#f2f2ee;color:#111}
+.names{width:100%;min-height:120px;font:14px/1.5 ui-monospace,monospace;margin-top:8px;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.foot{color:var(--mute);font-size:13px;margin-top:28px}
+@media(max-width:600px){.grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.ph{padding:4px 4px 6px}.ph .nm{display:none}.ph .bd{top:8px;left:8px;font-size:11px;padding:4px 5px}.ph .tg{font-size:11px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<main class="band">
+  <h1><span class="o">건짐<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" class="mk" style="inset:-14% -12%;width:124%;height:128%"><path d="M52 6C82 4 97 24 96 52 95 82 72 96 46 95 18 94 3 76 5 47 7 21 27 6 60 9"/></svg></span> 사진 고르기</h1>
+  <p class="lead">오늘 찍은 사진을 한꺼번에 넣으면 흔들린 컷, 비슷한 연사, 노출 망한 컷을 걸러내고 느좋 사진과 보정하기 좋은 사진을 순서대로 골라줘요. 1차 분석은 폰 안에서만 돌아가요.</p>
+
+  <section class="strip" id="strip">
+    <div class="drop" id="drop">
+      <b id="dt">사진 왕창 넣기</b>
+      <label class="btn" id="pickL">사진 고르기<input id="file" type="file" accept="image/*" multiple></label>
+      <small id="ds">갤러리에서 여러 장 선택하거나, 컴퓨터면 여기로 끌어다 놓아요</small>
+      <div class="prog" id="prog" hidden><i id="pbar"></i></div>
+    </div>
+  </section>
+
+  <section id="res" hidden>
+    <div class="ai" id="ai" hidden>
+      <p><strong>AI 느좋 판정 받기</strong><span id="aiTxt">남은 후보를 작게 줄여서 Claude가 봐요. 분위기, 구도, 표정을 보고 점수와 한 줄 보정 팁을 붙여줘요. 내 Claude 사용량이 조금 쓰여요.</span></p>
+      <div class="row"><button class="red" id="aiGo">AI로 고르기</button><button id="aiStop" hidden>멈추기</button></div>
+      <p class="msg" id="aiMsg"></p>
+    </div>
+    <nav class="tabs" id="tabs" aria-label="분류"></nav>
+    <div class="bar"><span id="sum"></span><span class="row" style="display:flex;gap:8px;flex-wrap:wrap"><button id="copy" hidden>파일명 복사</button><button id="reset">새로 고르기</button></span></div>
+    <div id="sheet"></div>
+    <textarea class="names" id="names" readonly hidden aria-label="파일명 목록"></textarea>
+  </section>
+  <p class="foot">사진을 누르면 크게 보고 직접 킵하거나 뺄 수 있어요. 사진은 저장되지 않아서 새로고침하면 사라져요.</p>
+</main>
+
+<div class="vw" id="vw" hidden role="dialog" aria-modal="true" aria-label="사진 크게 보기">
+  <div class="stage" id="stage"><img id="vimg" alt=""></div>
+  <div class="info">
+    <h2 id="vname"></h2>
+    <div class="chips" id="vchips"></div>
+    <p id="vtip"></p>
+    <div class="ctl"><button id="vprev">← 이전</button><button id="vnext">다음 →</button><button class="k" id="vkeep" aria-pressed="false">킵</button><button class="x" id="vout" aria-pressed="false">빼기</button><button id="vclose">닫기</button></div>
+  </div>
+</div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
+const num=(v,a,b)=>{const n=Number(v);return Number.isFinite(n)?clamp(Math.round(n),a,b):Math.round((a+b)/2)};
+const CIRCLE='<svg class="mk" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M52 3C84 2 98 22 97 51 96 83 74 98 47 97 18 96 2 78 3 48 4 20 25 3 61 6"/></svg>';
+const CROSS='<svg class="mk" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M14 12C40 40 62 62 88 90M86 10C60 38 38 62 12 88"/></svg>';
+const TABS=[['pick','추천'],['edit','보정각'],['dup','비슷한 컷'],['rej','탈락'],['all','전체']];
+let P=[],tab='pick',busy=false,sample=null,imgLim=null,aiCtl=null,view=[],vi=0,vurl=null;
+const cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});
+
+const loadImg=file=>new Promise((res,rej)=>{const url=URL.createObjectURL(file),im=new Image();im.onload=()=>res({im,url});im.onerror=()=>{URL.revokeObjectURL(url);rej(new Error('decode'))};im.src=url});
+const toBlob=q=>new Promise(r=>cv.toBlob(r,'image/jpeg',q));
+function fit(im,long){const W=im.naturalWidth,H=im.naturalHeight,s=Math.min(1,long/Math.max(W,H));const w=Math.max(1,Math.round(W*s)),h=Math.max(1,Math.round(H*s));cv.width=w;cv.height=h;cx.drawImage(im,0,0,w,h);return[w,h]}
+
+async function analyze(file){
+  const {im,url}=await loadImg(file);
+  try{
+    const [w,h]=fit(im,512),d=cx.getImageData(0,0,w,h).data,n=w*h,g=new Float32Array(n);
+    let s=0,s2=0,hi=0,lo=0,a=0,a2=0,b=0,b2=0;
+    for(let i=0,j=0;i<n;i++,j+=4){const r=d[j],G=d[j+1],B=d[j+2],y=.299*r+.587*G+.114*B;g[i]=y;s+=y;s2+=y*y;if(y>=250)hi++;if(y<=6)lo++;const rg=r-G,yb=.5*(r+G)-B;a+=rg;a2+=rg*rg;b+=yb;b2+=yb*yb}
+    const mean=s/n,contrast=Math.sqrt(Math.max(0,s2/n-mean*mean)),am=a/n,bm=b/n;
+    const colorful=Math.sqrt(Math.max(0,a2/n-am*am)+Math.max(0,b2/n-bm*bm))+.3*Math.hypot(am,bm);
+    const T=4,ts=new Float64Array(16),ts2=new Float64Array(16),tc=new Float64Array(16);
+    for(let y=1;y<h-1;y++){const ty=Math.min(T-1,(y*T/h)|0);for(let x=1;x<w-1;x++){const i=y*w+x,L=4*g[i]-g[i-1]-g[i+1]-g[i-w]-g[i+w],t=ty*T+Math.min(T-1,(x*T/w)|0);ts[t]+=L;ts2[t]+=L*L;tc[t]++}}
+    const vars=[];for(let t=0;t<16;t++)if(tc[t]){const m=ts[t]/tc[t];vars.push(ts2[t]/tc[t]-m*m)}
+    vars.sort((p,q)=>q-p);const top=vars.slice(0,3),sharp=top.reduce((p,q)=>p+q,0)/(top.length||1);
+    cv.width=9;cv.height=8;cx.drawImage(im,0,0,9,8);const t=cx.getImageData(0,0,9,8).data,hash=[];let R=0,Gs=0,Bs=0;
+    for(let y=0;y<8;y++)for(let x=0;x<8;x++){const p=(y*9+x)*4,q=p+4;hash.push(t[p]*.3+t[p+1]*.59+t[p+2]*.11>t[q]*.3+t[q+1]*.59+t[q+2]*.11?1:0)}
+    for(let k=0;k<t.length;k+=4){R+=t[k];Gs+=t[k+1];Bs+=t[k+2]}
+    fit(im,440);const tb=await toBlob(.8);
+    return{mean,contrast,colorful,hi:hi/n,lo:lo/n,sharp,hash,avg:[R/72,Gs/72,Bs/72],thumb:URL.createObjectURL(tb)};
+  }finally{URL.revokeObjectURL(url)}
+}
+
+async function addFiles(list){
+  const files=[...list].filter(f=>/^image\//.test(f.type)||/\.(jpe?g|png|webp|heic|heif|gif)$/i.test(f.name));
+  if(!files.length||busy)return;
+  busy=true;$('#prog').hidden=false;$('#pickL').hidden=true;
+  let done=0;
+  for(const f of files){
+    $('#dt').textContent=`분석 중 ${done+1} / ${files.length}`;$('#ds').textContent=f.name;
+    const p={i:P.length,file:f,name:f.name||`사진 ${P.length+1}`,keep:null};
+    try{Object.assign(p,await analyze(f))}catch(e){p.err=true}
+    P.push(p);done++;$('#pbar').style.width=(done/files.length*100)+'%';
+    if(done%6===0)await new Promise(r=>setTimeout(r,0));
+  }
+  busy=false;$('#prog').hidden=true;$('#pickL').hidden=false;$('#pbar').style.width='0';
+  $('#dt').textContent='사진 더 넣기';$('#ds').textContent='추가한 사진도 같이 비교해서 다시 골라요';
+  score();$('#res').hidden=false;render();aiPanel();
+  $('#res').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+}
+
+function score(){
+  const ok=P.filter(p=>!p.err),sh=ok.map(p=>p.sharp).sort((a,b)=>a-b),med=sh[sh.length>>1]||1;
+  const rank=v=>{let l=0,h=sh.length;while(l<h){const m=(l+h)>>1;if(sh[m]<v)l=m+1;else h=m}return sh.length>1?l/(sh.length-1):1};
+  for(const p of ok){
+    p.ps=rank(p.sharp);
+    p.blur=p.sharp<40||p.sharp<.3*med;
+    const expo=clamp(1-p.hi*3-Math.max(0,p.lo-.05)*2-Math.max(0,Math.abs(p.mean-120)-50)/90);
+    p.local=100*(.45*p.ps+.3*expo+.15*Math.min(1,p.contrast/60)+.1*Math.min(1,p.colorful/55));
+    p.editL=100*(.4*Math.min(1,p.ps*1.5)+.35*(1-Math.min(1,p.hi*8))+.15*(1-Math.min(1,p.lo*3))+.1*(p.contrast<45?1:.6));
+    p.final=p.ai?.65*p.ai.vibe*10+.35*p.local:p.local;
+    p.edit=p.ai?.6*p.ai.edit*10+.4*p.editL:p.editL;
+    p.reasons=[];
+    if(p.blur)p.reasons.push('흔들림 의심');
+    if(p.hi>.3||p.mean>232)p.reasons.push('너무 밝음');
+    if(p.lo>.5||p.mean<28)p.reasons.push('너무 어두움');
+    if(p.ai&&p.ai.reject)p.reasons.push(p.ai.why||'AI가 뺌');
+    p.rej=p.reasons.length>0;p.dup=false;p.grp=null;
+  }
+  const par=ok.map((_,i)=>i),find=i=>par[i]===i?i:(par[i]=find(par[i]));
+  for(let i=0;i<ok.length;i++)for(let j=i+1;j<ok.length;j++){
+    const A=ok[i],B=ok[j];let hd=0;for(let k=0;k<64;k++)hd+=A.hash[k]!==B.hash[k];
+    if(hd<=10&&Math.hypot(A.avg[0]-B.avg[0],A.avg[1]-B.avg[1],A.avg[2]-B.avg[2])<45)par[find(i)]=find(j);
+  }
+  const groups={};ok.forEach((p,i)=>(groups[find(i)]??=[]).push(p));
+  P.groups=Object.values(groups).filter(g=>g.length>1).map((g,gi)=>{
+    g.sort((a,b)=>(b.keep===true)-(a.keep===true)||(a.rej-b.rej)||b.final-a.final);
+    g.forEach((p,k)=>{p.grp=gi;p.dup=k>0&&p.keep!==true});return g});
+  const cand=ok.filter(p=>!p.rej&&!p.dup&&p.keep!==false).sort((a,b)=>b.final-a.final);
+  const k=Math.max(Math.min(5,cand.length),Math.ceil(cand.length*.3));
+  for(const p of ok)p.pick=false;
+  cand.forEach((p,i)=>p.pick=i<k||!!(p.ai&&p.ai.vibe>=8));
+  for(const p of ok){if(p.keep===true)p.pick=true;if(p.keep===false)p.pick=false}
+}
+const isOut=p=>p.keep===false||(p.rej&&p.keep!==true);
+
+function lists(){
+  const ok=P.filter(p=>!p.err);
+  return{
+    pick:ok.filter(p=>p.pick).sort((a,b)=>b.final-a.final),
+    edit:ok.filter(p=>!isOut(p)&&!p.dup).sort((a,b)=>b.edit-a.edit),
+    dup:(P.groups||[]).flat(),
+    rej:ok.filter(isOut),
+    all:ok
+  };
+}
+
+function card(p,mode,i){
+  let bd='';
+  if(mode==='pick')bd=`<span class="bd r">${i+1}위</span>`;
+  else if(mode==='edit')bd=`<span class="bd y">보정 ${Math.round(p.edit)}</span>`;
+  else if(mode==='rej')bd=`<span class="bd">${esc(p.keep===false?'직접 뺌':p.reasons[0]||'')}</span>`;
+  else if(mode==='dup')bd=p.dup?'<span class="bd">비슷함</span>':'<span class="bd r">이게 제일 나음</span>';
+  const mark=p.pick?CIRCLE:isOut(p)?CROSS:'';
+  const tag=p.ai&&p.ai.tag?`<span class="tg">${esc(p.ai.tag)}</span>`:'';
+  return`<button class="ph${isOut(p)?' out':''}" data-i="${p.i}" aria-label="${esc(p.name)}"><img src="${p.thumb}" alt="" loading="lazy">${mark}${bd}${tag}<span class="nm">${esc(p.name)}</span></button>`;
+}
+
+function render(){
+  const L=lists();
+  $('#tabs').innerHTML=TABS.map(([k,l])=>`<button aria-pressed="${k===tab}" data-t="${k}">${l} <em>${k==='dup'?(P.groups||[]).length+'묶음':L[k].length}</em></button>`).join('');
+  const bad=P.filter(p=>p.err).length;
+  $('#sum').textContent=`${L.all.length}장 중 ${L.pick.length}장 추천`+(P.some(p=>p.ai)?` · AI 판정 ${P.filter(p=>p.ai).length}장`:'')+(bad?` · 못 연 사진 ${bad}장 (HEIC는 사파리에서 열어줘요)`:'');
+  const hint={pick:'빨간 동그라미가 건질 사진이에요. 순위는 선명도, 노출, 색감에 AI 느좋 점수를 더해 정해요.',edit:'보정했을 때 살아날 여지가 큰 순서예요. 하이라이트가 안 날아가고 선명한 사진이 위로 와요.',dup:'연사나 비슷한 구도끼리 묶었어요. 묶음마다 첫 번째만 추천에 들어가요.',rej:'흔들리거나 노출이 망가진 사진이에요. 아까운 건 눌러서 킵하면 돼요.',all:'넣은 순서 그대로예요.'}[tab];
+  let html=`<p class="lead" style="font-size:14px">${hint}</p>`;
+  view=tab==='dup'?L.dup:L[tab];
+  if(!view.length)html+=`<p class="empty">${tab==='dup'?'비슷한 사진 묶음이 없어요.':'여기엔 사진이 없어요.'}</p>`;
+  else if(tab==='dup')html+=P.groups.map(g=>`<div class="grp"><h3>비슷한 컷 ${g.length}장</h3><div class="grid">${g.map(p=>card(p,'dup')).join('')}</div></div>`).join('');
+  else html+=`<div class="grid">${view.map((p,i)=>card(p,tab,i)).join('')}</div>`;
+  $('#sheet').innerHTML=html;
+  $('#copy').hidden=tab!=='pick'||!L.pick.length;
+  $('#names').hidden=true;
+}
+
+async function aiBlob(p){const {im,url}=await loadImg(p.file);try{fit(im,1024);return await toBlob(.85)}finally{URL.revokeObjectURL(url)}}
+const PROMPT=k=>`너는 20대가 나들이에서 찍은 사진을 골라주는 사진 큐레이터야. 첨부한 사진 ${k}장을 순서대로 1번부터 ${k}번이라고 할게.
+각 사진마다 평가해:
+- vibe(1~10): '느좋' 점수. 분위기, 빛, 색감, 구도, 표정과 순간, 인스타에 올리고 싶은 느낌. 평범한 기록용 사진은 4~5점, 정말 올리고 싶은 사진만 8점 이상.
+- edit(1~10): 보정하면 확 살아날 사진인지. 빛과 구도는 좋은데 색이 밋밋하거나 살짝 어두운 사진이 높음. 흔들리거나 하늘이 하얗게 날아간 사진은 낮음.
+- reject(true/false): 확실히 버릴 사진만 true. 눈 감음, 어색한 표정, 실수로 찍힘, 심한 흔들림, 얼굴이나 주인공 잘림.
+- why: reject가 true면 이유를 10자 이내로, 아니면 "".
+- tag: 사진 느낌을 12자 이내로 (예: "노을 실루엣", "카페 무드").
+- tip: 한 줄 보정 팁 35자 이내 (예: "노출 +0.3, 따뜻하게, 하이라이트 -20").
+JSON 배열만 답해. 형식: [{"n":1,"vibe":7,"edit":8,"reject":false,"why":"","tag":"카페 무드","tip":"노출 +0.2, 그림자 +15"}]`;
+
+function aiTodo(){return P.filter(p=>!p.err&&!p.ai&&!p.rej&&!p.dup)}
+function aiPanel(){
+  if(!sample||!imgLim)return;
+  const n=aiTodo().length;$('#ai').hidden=false;
+  $('#aiGo').textContent=n?`AI로 ${n}장 고르기`:'AI 판정 끝';$('#aiGo').disabled=!n||!!aiCtl;
+}
+async function runAI(){
+  const todo=aiTodo();if(!todo.length)return;
+  const bs=Math.max(1,Math.min(imgLim.maxCount||4,8));
+  const ctl=aiCtl=new AbortController();
+  $('#aiGo').disabled=true;$('#aiStop').hidden=false;$('#aiMsg').textContent='';
+  let done=0;
+  for(let s=0;s<todo.length;s+=bs){
+    if(ctl.signal.aborted)break;
+    const b=todo.slice(s,s+bs);
+    $('#aiGo').textContent=`AI가 보는 중 ${done} / ${todo.length}`;
+    try{
+      const blobs=[];for(const p of b)blobs.push(await aiBlob(p));
+      const r=await sample.json(PROMPT(b.length),{images:blobs,signal:ctl.signal});
+      if(Array.isArray(r))r.forEach((o,k)=>{if(!o||typeof o!=='object')return;const idx=Number(o.n)-1,p=b[idx]&&Number.isInteger(idx)?b[idx]:b[k];if(!p)return;
+        p.ai={vibe:num(o.vibe,1,10),edit:num(o.edit,1,10),reject:o.reject===true,why:String(o.why||'').slice(0,14),tag:String(o.tag||'').slice(0,16),tip:String(o.tip||'').slice(0,60)}});
+    }catch(e){
+      const c=e&&e.code;
+      if(c==='cancelled')break;
+      if(['not_granted','sampling_disabled','not_declared','capability_disabled','capability_removed','images_unavailable'].includes(c)){$('#aiMsg').textContent='이 화면에서는 AI 판정을 쓸 수 없어요. 1차 분석 결과는 그대로 쓸 수 있어요.';break}
+      if(c==='invalid_json'||c==='refused'||c==='empty_completion'||c==='image_rejected'){$('#aiMsg').textContent='몇 장은 AI가 판정을 못 했어요. 나머지는 계속 볼게요.';done+=b.length;continue}
+      $('#aiMsg').textContent=c==='rate_limited'?'지금 사용량이 많아서 잠깐 멈췄어요. 조금 있다가 다시 누르면 이어서 해요.':c==='session_expired'?'Claude에 다시 로그인한 뒤 눌러줘요.':'연결이 끊겼어요. 다시 누르면 남은 사진부터 이어서 해요.';
+      break;
+    }
+    done+=b.length;score();render();
+  }
+  aiCtl=null;$('#aiStop').hidden=true;score();render();aiPanel();
+}
+
+function openV(i){vi=i;showV();$('#vw').hidden=false;document.body.style.overflow='hidden';$('#vclose').focus()}
+function showV(){
+  const p=view[vi];if(!p)return;
+  if(vurl)URL.revokeObjectURL(vurl);vurl=URL.createObjectURL(p.file);$('#vimg').src=vurl;
+  $('#vname').textContent=`${p.name}  (${vi+1} / ${view.length})`;
+  const ch=[];
+  if(p.pick)ch.push(['추천','r']);
+  ch.push([`종합 ${Math.round(p.final)}`,'']);ch.push([`보정각 ${Math.round(p.edit)}`,'y']);
+  if(p.ai)ch.push([`느좋 ${p.ai.vibe}/10`,'']);
+  if(p.ai&&p.ai.tag)ch.push([p.ai.tag,'']);
+  if(p.dup)ch.push(['비슷한 컷 중 덜 나음','']);
+  for(const r of p.reasons)ch.push([r,'r']);
+  $('#vchips').innerHTML=ch.map(([t,c])=>`<span class="${c}">${esc(t)}</span>`).join('');
+  $('#vtip').textContent=p.ai&&p.ai.tip?'보정 팁: '+p.ai.tip:p.ai?'':'AI 판정을 받으면 보정 팁이 여기 나와요.';
+  $('#vkeep').setAttribute('aria-pressed',p.keep===true);$('#vout').setAttribute('aria-pressed',p.keep===false);
+  $('#vprev').disabled=vi===0;$('#vnext').disabled=vi>=view.length-1;
+}
+function closeV(){$('#vw').hidden=true;document.body.style.overflow='';if(vurl){URL.revokeObjectURL(vurl);vurl=null}$('#vimg').removeAttribute('src');score();render();aiPanel()}
+function setKeep(v){const p=view[vi];if(!p)return;p.keep=p.keep===v?null:v;score();showV()}
+
+$('#file').addEventListener('change',e=>{addFiles(e.target.files);e.target.value=''});
+const dz=$('#strip');
+['dragenter','dragover'].forEach(t=>dz.addEventListener(t,e=>{e.preventDefault();$('#drop').classList.add('on')}));
+['dragleave','drop'].forEach(t=>dz.addEventListener(t,e=>{e.preventDefault();$('#drop').classList.remove('on')}));
+dz.addEventListener('drop',e=>addFiles(e.dataTransfer.files));
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b){tab=b.dataset.t;render()}});
+$('#sheet').addEventListener('click',e=>{const b=e.target.closest('.ph');if(!b)return;const i=view.findIndex(p=>p.i===+b.dataset.i);if(i>=0)openV(i)});
+$('#vprev').onclick=()=>{if(vi>0){vi--;showV()}};
+$('#vnext').onclick=()=>{if(vi<view.length-1){vi++;showV()}};
+$('#vkeep').onclick=()=>setKeep(true);$('#vout').onclick=()=>setKeep(false);$('#vclose').onclick=closeV;
+document.addEventListener('keydown',e=>{if($('#vw').hidden)return;if(e.key==='Escape')closeV();else if(e.key==='ArrowLeft')$('#vprev').click();else if(e.key==='ArrowRight')$('#vnext').click()});
+let tx=null;$('#stage').addEventListener('touchstart',e=>{tx=e.touches[0].clientX},{passive:true});
+$('#stage').addEventListener('touchend',e=>{if(tx==null)return;const dx=e.changedTouches[0].clientX-tx;tx=null;if(dx>50)$('#vprev').click();else if(dx<-50)$('#vnext').click()});
+$('#copy').onclick=async()=>{const t=lists().pick.map(p=>p.name).join('\n');const ta=$('#names');ta.value=t;ta.hidden=false;
+  try{await navigator.clipboard.writeText(t);$('#copy').textContent='복사했어요'}catch(e){ta.select();$('#copy').textContent='아래 목록을 복사해요'}
+  setTimeout(()=>{$('#copy').textContent='파일명 복사'},2000)};
+$('#reset').onclick=()=>{if(busy||aiCtl)return;P.forEach(p=>p.thumb&&URL.revokeObjectURL(p.thumb));P=[];$('#res').hidden=true;$('#ai').hidden=true;$('#dt').textContent='사진 왕창 넣기';$('#ds').textContent='갤러리에서 여러 장 선택하거나, 컴퓨터면 여기로 끌어다 놓아요';tab='pick'};
+$('#aiGo').onclick=runAI;$('#aiStop').onclick=()=>{aiCtl&&aiCtl.abort()};
+
+(async()=>{try{if(!window.claude)return;sample=await claude.use('sample');if(!sample)return;const lim=await sample.limits().catch(()=>null);imgLim=lim&&lim.images||null;if(P.length&&!busy)aiPanel()}catch(e){sample=null}})();
+}
+</script>
+</body></html>
