@@ -1457,7 +1457,8 @@ $('#vfxsave').onclick=async()=>{
 let SW=null;const swU=new Map();
 const swUrl=p=>{if(!swU.has(p))swU.set(p,URL.createObjectURL(p.file));return swU.get(p)};
 function swOpen(){
-  const list=P.filter(p=>!p.err&&!p.dup&&!(p.rej&&p.keep!==true)).sort((a,b)=>b.final-a.final);if(!list.length)return;
+  const list=P.filter(p=>!p.err&&!p.dup&&!(p.rej&&p.keep!==true)&&p.keep!==true).sort((a,b)=>b.final-a.final);
+  if(!list.length){const m=$('#shareMsg');m.hidden=false;m.textContent='새로 넘겨볼 사진이 없어요. 이미 ♥ 킵한 사진은 스와이프에 다시 나오지 않아요.';return}
   SW={list,i:0,hist:[]};$('#swp').hidden=false;document.body.style.overflow='hidden';swDraw();
 }
 function swClose(){if(!SW)return;$('#swp').hidden=true;document.body.style.overflow='';swU.forEach(u=>URL.revokeObjectURL(u));swU.clear();SW=null;$('#deck').innerHTML='';score();render()}
