@@ -151,6 +151,10 @@ body.has #res{order:2}body.has .prefs{order:3;margin-top:22px}body.has .foot{ord
 .lead.h{font-size:13.5px;color:var(--mute);margin:8px 0 10px}
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;margin:0 -12px;border-radius:0}
 @media(min-width:640px){.grid{grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px;margin:0}}
+.bigph{border-radius:18px;aspect-ratio:4/5;margin-bottom:6px}.bigph img{object-position:50% 22%}
+.bigph .bd{top:10px;left:10px;font-size:13px;padding:6px 10px}
+.bigph .ts{font-size:13px;padding:30px 12px 10px}
+.grp.best .grid{margin:0 -12px}
 .grp{margin-top:16px}.grp h3{font-size:13px;font-weight:700;color:var(--mute);margin:0 0 8px}
 .ph{all:unset;cursor:pointer;position:relative;display:block;aspect-ratio:1;overflow:hidden;background:var(--sf2)}
 @media(min-width:640px){.ph{border-radius:10px}}
@@ -242,6 +246,8 @@ body.has #res{order:2}body.has .prefs{order:3;margin-top:22px}body.has .foot{ord
       <div class="opts">
         <label class="sw"><span>흔들린 컷 자동 빼기</span><input type="checkbox" id="oBlur" role="switch"></label>
         <label class="sw"><span>어정쩡한 컷 자동 빼기<small>반쯤 감은 눈, 말하다 만 입, 잘린 얼굴, 과하게 기울거나 돌아간 고개</small></span><input type="checkbox" id="oAwk" role="switch"></label>
+        <label class="sw"><span>몸 자세 확인<small>팔다리가 프레임 끝에서 잘렸거나 어깨가 많이 기운 컷을 걸러요. 처음 한 번 인식 파일(약 6MB)을 받아요</small></span><input type="checkbox" id="oPose" role="switch"></label>
+        <label class="sw"><span>사진 종류 자동으로 나누기<small>인물, 음식, 풍경 같은 앨범으로 묶어요. 처음 한 번 인식 파일(약 7MB)을 받아요</small></span><input type="checkbox" id="oAlbum" role="switch"></label>
         <label class="sw"><span>눈 감은 컷 자동 빼기<small>처음 한 번 얼굴 인식 파일(약 19MB)을 받아요</small></span><input type="checkbox" id="oEye" role="switch"></label>
       </div>
     </div>
@@ -276,7 +282,7 @@ body.has #res{order:2}body.has .prefs{order:3;margin-top:22px}body.has .foot{ord
         <p>건지려고 올린 사진을 스와이프나 크게 보기에서 ♥ 킵, ✕ 빼기 할 때마다 어떤 사진을 좋아하는지 기억해요. 킵한 사진과 닮은 사진은 위로, 뺀 사진과 닮은 사진은 아래로 가요. 따로 취향 사진을 넣지 않아도 돼요. 사진 원본이 아니라 색감·밝기·구도 숫자만 저장해요.</p>
         <div class="lbar" aria-hidden="true"><i id="lbarI"></i></div>
         <p class="note" id="learnTxt" style="color:var(--mute)"></p>
-        <div class="vibe" id="learnPos"></div><div class="vibe neg" id="learnNeg"></div>
+        <div class="vibe" id="learnPos"></div><div class="vibe neg" id="learnNeg"></div><div class="vibe" id="learnFx"></div>
         <div class="row"><label class="seg" style="flex:1">학습 반영<select id="lw"><option value="0">안 함</option><option value="1">보통</option><option value="1.8">많이</option></select></label><button class="ghost" id="learnClr" hidden>학습 초기화</button></div>
       </div>
     </details>
@@ -371,7 +377,7 @@ const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
 const num=(v,a,b)=>{const n=Number(v);return Number.isFinite(n)?clamp(Math.round(n),a,b):Math.round((a+b)/2)};
 const CIRCLE='<svg class="mk" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M52 3C84 2 98 22 97 51 96 83 74 98 47 97 18 96 2 78 3 48 4 20 25 3 61 6"/></svg>';
 const CROSS='<svg class="mk" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M14 12C40 40 62 62 88 90M86 10C60 38 38 62 12 88"/></svg>';
-const TABS=[['pick','추천'],['taste','내 취향순'],['feed','피드 미리보기'],['edit','보정각'],['dup','비슷한 컷'],['rej','탈락'],['all','전체']];
+const TABS=[['pick','추천'],['taste','내 취향순'],['feed','피드 미리보기'],['album','앨범'],['edit','보정각'],['dup','비슷한 컷'],['rej','탈락'],['all','전체']];
 let P=[],tab='pick',busy=false,sample=null,imgLim=null,aiCtl=null,view=[],vi=0,vurl=null;
 const cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});
 
@@ -469,7 +475,7 @@ async function keepBlobs(p){
 }
 let persistAsked=false;
 function askPersist(){if(persistAsked)return;persistAsked=true;try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().then(ok=>{$('#bkSum').textContent=ok?'저장 보호 켜짐 · 새로고침해도 남아요':'새로고침해도 남아요'})}catch(e){}}
-const FEATK=['name','keep','ai','err','tf','ff','tl','mean','contrast','colorful','hi','lo','sharp','hash','avg'];
+const FEATK=['name','keep','ai','err','tf','ff','pose','obj','tl','mean','contrast','colorful','hi','lo','sharp','hash','avg'];
 async function saveNow(){
   try{await dbDo(['feat'],'readwrite',t=>{const o=t.objectStore('feat');P.forEach((p,i)=>{if(p.err||!p.uid)return;const r={id:p.uid,order:i};for(const k of FEATK)if(p[k]!==undefined)r[k]=p[k];o.put(r)})})}catch(e){}
 }
@@ -502,11 +508,11 @@ function applyPrefs(o,{force}={}){
   SETS={cur:sets.some(t=>t.id===o.sets.cur)?o.sets.cur:sets[0].id,sets};REFS=curSet().refs;
   FREFS=(o.faces||[]).filter(okRef);FEED=(o.feed||[]).filter(okRef);
   LEARN=(o.learn||[]).filter(okLearn).slice(-300);if([0,1,1.8].includes(o.lw))LW=o.lw;saveLearn();renderLearn();
-  if(o.opt&&typeof o.opt==='object')Object.assign(OPT,{blur:!!o.opt.blur,eye:!!o.opt.eye,awk:o.opt.awk!==false});
+  if(o.opt&&typeof o.opt==='object')Object.assign(OPT,{blur:!!o.opt.blur,eye:!!o.opt.eye,awk:o.opt.awk!==false,pose:o.opt.pose!==false,album:o.opt.album!==false});
   if(['0',0.4,0.7,0].includes(o.tw)||[0,.4,.7].includes(o.tw))TW=o.tw;if([0,10,20,30,50].includes(o.pn))PN=o.pn;
   saveRefs();saveFrefs();saveFeed();saveOpt();
   try{localStorage.setItem(WK,String(TW));localStorage.setItem('geonjim.n',String(PN))}catch(e){}
-  $('#oBlur').checked=OPT.blur;$('#oEye').checked=OPT.eye;$('#oAwk').checked=OPT.awk;
+  $('#oBlur').checked=OPT.blur;$('#oEye').checked=OPT.eye;$('#oAwk').checked=OPT.awk;$('#oPose').checked=OPT.pose;$('#oAlbum').checked=OPT.album;
   renderRefs();renderFrefs();renderFeed();if(P.length){score();render()}
   return true;
 }
@@ -536,9 +542,22 @@ function saveLearn(){mirrorSoon();try{localStorage.setItem(LK,JSON.stringify({lw
 const LMIN=6;
 const learnReady=()=>LEARN.filter(r=>r.y>0).length>=2&&LEARN.length>=LMIN;
 const learnConf=()=>Math.min(1,LEARN.length/24);
+const FXK=['size','cx','cy','roll','yaw','smile','blink','jaw','lum','warm'];
+function psim(A,B){
+  const d=Math.hypot(A.wl[0]-B.wl[0],A.wl[1]-B.wl[1])+Math.hypot(A.wrr[0]-B.wrr[0],A.wrr[1]-B.wrr[1]);
+  return{s:.35*near(d,0,2.2)+.25*(.5*near(A.el,B.el,40)+.5*near(A.er,B.er,40))+.15*near(A.tilt,B.tilt,8)+.1*near(A.lean,B.lean,10)+.15*near(A.fr,B.fr,.25)};
+}
+function learnKnn(f,key,fn){
+  const items=LEARN.filter(r=>r[key]),pos=items.filter(r=>r.y>0),neg=items.filter(r=>r.y<0);
+  if(!f||pos.length<2||items.length<4)return null;
+  const top=(arr,k)=>{const a=arr.map(r=>fn(f,r[key]).s).sort((x,y)=>y-x).slice(0,Math.min(k,arr.length));return a.reduce((p,q)=>p+q,0)/a.length};
+  const a=top(pos,3),sc=neg.length?clamp(.5+(a-top(neg,3))*2.2):clamp((a-.35)/.5);
+  return{score:Math.round(100*sc),conf:Math.min(1,items.length/16)};
+}
 function learnRec(p,y){
   if(!p||!p.tf||!p.uid)return;
-  LEARN=LEARN.filter(r=>r.k!==p.uid);if(y)LEARN.push({k:p.uid,f:p.tf,y,t:Date.now()});
+  const fx=p.ff&&p.ff.n?Object.fromEntries([['v',1],['n',1],...FXK.map(k=>[k,p.ff[k]])]):undefined,po=p.pose&&p.pose.n?p.pose:undefined;
+  LEARN=LEARN.filter(r=>r.k!==p.uid);if(y){const r={k:p.uid,f:p.tf,y,t:Date.now()};if(fx)r.fx=fx;if(po)r.po=po;LEARN.push(r)}
   if(LEARN.length>300)LEARN=LEARN.slice(-300);
   saveLearn();renderLearn();
 }
@@ -553,6 +572,18 @@ function learnHint(){
   const n=LEARN.length;
   return learnReady()?`넘길수록 내 취향을 배워서 남은 사진 순서를 바꿔요 (학습 ${n}장)`:`♥와 ✕를 합쳐 ${LMIN}장 이상 넘기면(♥ 2장 이상) 취향 학습이 시작돼요 (${n}/${LMIN})`;
 }
+function faceWordsOf(L){
+  const m=k=>L.reduce((a,r)=>a+r[k],0)/L.length,size=m('size'),yaw=Math.abs(m('yaw')),smile=m('smile'),w=[];
+  w.push(size>.33?'얼굴 클로즈업':size<.13?'멀리서 전신':'상반신 정도');w.push(yaw>.12?'살짝 옆모습':'정면');
+  w.push(smile>.5?'활짝 웃는 표정':smile<.15?'무표정·시크':'은은한 미소');return w;
+}
+function poseWordsOf(L){
+  const m=k=>L.reduce((a,r)=>a+r[k],0)/L.length,wy=L.reduce((a,r)=>a+(r.wl[1]+r.wrr[1])/2,0)/L.length,el=(m('el')+m('er'))/2,w=[];
+  w.push(wy>-.4?'손을 어깨 높이 위로 올린 포즈':wy<-1.3?'팔을 편하게 내린 포즈':'팔을 살짝 올린 포즈');
+  if(el<115)w.push('팔을 접은 포즈');if(Math.abs(m('tilt'))>6)w.push('어깨를 살짝 기울인 포즈');
+  const fr=m('fr');w.push(fr>.75?'전신이 나온 구도':fr<.45?'상반신 위주 구도':'무릎 위 구도');
+  if(m('hf')>.3)w.push('손이 얼굴 근처');return w;
+}
 function renderLearn(){
   const n=LEARN.length,pos=LEARN.filter(r=>r.y>0),neg=LEARN.filter(r=>r.y<0);
   $('#learnN').textContent=n?`${n}장`:'';
@@ -563,6 +594,8 @@ function renderLearn(){
   const L=(arr)=>arr.length>=2?styleLines(styleOf(arr.map(r=>r.f))).slice(0,3).map(w=>`<span>${esc(w)}</span>`).join(''):'';
   $('#learnPos').innerHTML=pos.length>=2?'<b style="font-size:12.5px;width:100%">♥ 킵한 사진은</b>'+L(pos):'';
   $('#learnNeg').innerHTML=neg.length>=2?'<b style="font-size:12.5px;width:100%">✕ 뺀 사진은</b>'+L(neg):'';
+  const fxs=pos.filter(r=>r.fx).map(r=>r.fx),pos2=pos.filter(r=>r.po).map(r=>r.po);
+  $('#learnFx').innerHTML=(fxs.length>=2?'<b style="font-size:12.5px;width:100%">좋아하는 표정·각도</b>'+faceWordsOf(fxs).map(w=>`<span>${esc(w)}</span>`).join(''):'')+(pos2.length>=2?'<b style="font-size:12.5px;width:100%">좋아하는 포즈</b>'+poseWordsOf(pos2).map(w=>`<span>${esc(w)}</span>`).join(''):'');
   $('#learnClr').hidden=!n;$('#lw').value=String(LW);
 }
 $('#lw').addEventListener('change',e=>{LW=+e.target.value;saveLearn();renderLearn();if(P.length){score();render()}});
@@ -752,18 +785,25 @@ const FK='geonjim.faces.v1';
 let FREFS=[];try{FREFS=JSON.parse(localStorage.getItem(FK)||'[]').filter(r=>r&&r.f&&r.f.v===1&&r.th)}catch(e){FREFS=[]}
 function saveFrefs(){mirrorSoon();try{localStorage.setItem(FK,JSON.stringify(FREFS));return true}catch(e){return false}}
 let FL=null,FLp=null,fcv=null;
-let OPT={blur:true,eye:true,awk:true};try{Object.assign(OPT,JSON.parse(localStorage.getItem('geonjim.opt')||'{}'))}catch(e){}
-const needFace=()=>FREFS.length>0||OPT.eye||OPT.awk;
+let OPT={blur:true,eye:true,awk:true,pose:true,album:true};try{Object.assign(OPT,JSON.parse(localStorage.getItem('geonjim.opt')||'{}'))}catch(e){}
+const needFace=()=>FREFS.length>0||OPT.eye||OPT.awk||OPT.album;
 function awkOf(p){
-  const f=p.ff;if(!f||!f.n)return[];const a=[];
-  if(f.blink>.35&&f.blink<=.6)a.push('눈 반쯤 감김');
-  if(f.jaw>.12&&f.jaw<.45&&f.smile<.3)a.push('입이 어정쩡하게 벌어짐');
-  if(f.edge&&f.size>.08)a.push('얼굴이 프레임에 잘림');
-  if(Math.abs(f.roll)>20)a.push('고개가 많이 기울어짐');
-  if(Math.abs(f.yaw)>.45)a.push('고개가 너무 돌아감');
+  const f=p.ff,a=[];
+  if(f&&f.n){
+    if(f.blink>.35&&f.blink<=.6)a.push('눈 반쯤 감김');
+    if(f.jaw>.12&&f.jaw<.45&&f.smile<.3)a.push('입이 어정쩡하게 벌어짐');
+    if(f.edge&&f.size>.08)a.push('얼굴이 프레임에 잘림');
+    if(Math.abs(f.roll)>20)a.push('고개가 많이 기울어짐');
+    if(Math.abs(f.yaw)>.45)a.push('고개가 너무 돌아감');
+  }
+  const o=p.pose,human=!p.obj||p.obj.person>=1||(f&&f.n);
+  if(o&&o.n&&human){
+    if(o.cut>=1)a.push('팔다리가 프레임 끝에서 잘림');
+    if(Math.abs(o.tilt)>14)a.push('어깨가 많이 기울어짐');
+  }
   return a;
 }
-const awkHard=p=>(p.awk||[]).length>=2||(p.awk||[]).some(x=>x==='눈 반쯤 감김'||x==='얼굴이 프레임에 잘림');
+const awkHard=p=>(p.awk||[]).length>=2||(p.awk||[]).some(x=>x==='눈 반쯤 감김'||x==='얼굴이 프레임에 잘림'||x==='팔다리가 프레임 끝에서 잘림');
 const eyesShut=p=>!!(p.ff&&p.ff.n&&p.ff.blink>.6);
 function faceModel(){
   if(FL)return Promise.resolve(FL);
@@ -776,6 +816,66 @@ function faceModel(){
     return FL;
   })().catch(e=>{FLp=null;throw e});
   return FLp;
+}
+/* ---- 몸 포즈(MediaPipe PoseLandmarker)와 사진 속 물체·사람(ObjectDetector): 모두 폰 안에서만 ---- */
+let VL=null,PL=null,PLp=null,OD=null,ODp=null;
+function visionLib(){
+  return VL||(VL=(async()=>{const base=new URL('vendor/mediapipe/',location.href).href;const m=await import(base+'vision_bundle.mjs');return{m,fs:await m.FilesetResolver.forVisionTasks(base+'wasm'),base}})().catch(e=>{VL=null;throw e}));
+}
+function poseModel(){
+  if(PL)return Promise.resolve(PL);
+  return PLp||(PLp=(async()=>{const {m,fs,base}=await visionLib();
+    PL=await m.PoseLandmarker.createFromOptions(fs,{baseOptions:{modelAssetPath:base+'pose_landmarker_lite.task',delegate:'CPU'},runningMode:'IMAGE',numPoses:1,minPoseDetectionConfidence:.4});return PL})().catch(e=>{PLp=null;throw e}));
+}
+function objModel(){
+  if(OD)return Promise.resolve(OD);
+  return ODp||(ODp=(async()=>{const {m,fs,base}=await visionLib();
+    OD=await m.ObjectDetector.createFromOptions(fs,{baseOptions:{modelAssetPath:base+'efficientdet_lite0.tflite',delegate:'CPU'},runningMode:'IMAGE',scoreThreshold:.35,maxResults:15});return OD})().catch(e=>{ODp=null;throw e}));
+}
+function poseFeat(w,h){
+  const r=PL.detect(cv);if(!r||!r.landmarks||!r.landmarks.length)return{v:1,n:0};
+  const L=r.landmarks[0],vis=i=>(L[i].visibility==null?1:L[i].visibility),X=i=>L[i].x*w,Y=i=>L[i].y*h;
+  if(vis(11)<.35||vis(12)<.35)return{v:1,n:0};
+  const pw=Math.hypot(X(11)-X(12),Y(11)-Y(12))||1,cxs=(X(11)+X(12))/2,cys=(Y(11)+Y(12))/2;
+  let tilt=Math.atan2(Y(11)-Y(12),X(11)-X(12))*180/Math.PI;if(tilt>90)tilt-=180;if(tilt<-90)tilt+=180;
+  const wr=i=>vis(i)>.4?[clamp((X(i)-cxs)/pw,-3,3),clamp((cys-Y(i))/pw,-3,3)]:[0,-1.7];
+  const ang=(a,b,c)=>{if(vis(a)<.4||vis(b)<.4||vis(c)<.4)return 160;const v1=[X(a)-X(b),Y(a)-Y(b)],v2=[X(c)-X(b),Y(c)-Y(b)],d=(v1[0]*v2[0]+v1[1]*v2[1])/((Math.hypot(v1[0],v1[1])*Math.hypot(v2[0],v2[1]))||1);return Math.acos(clamp(d,-1,1))*180/Math.PI};
+  let lean=0;if(vis(23)>.4&&vis(24)>.4)lean=Math.atan2((X(23)+X(24))/2-cxs,(Y(23)+Y(24))/2-cys)*180/Math.PI;
+  let low=L[0].y;for(const i of [11,12,13,14,15,16,23,24,25,26,27,28])if(vis(i)>.5&&L[i].y<=1)low=Math.max(low,L[i].y);
+  let cut=[13,14,15,16,25,26,27,28].filter(i=>vis(i)>.5&&(L[i].x<.03||L[i].x>.97||L[i].y>.97||L[i].y<.02)).length;
+  const knee=[25,26].some(i=>vis(i)>.5&&L[i].y>.88&&L[i].y<=1),ank=[27,28].some(i=>vis(i)>.5&&L[i].y<=1);
+  if(knee&&!ank)cut++;
+  const near=i=>vis(i)>.4&&Math.hypot(X(i)-X(0),Y(i)-Y(0))<pw*.55;
+  return{v:1,n:1,tilt:r3(tilt),lean:r3(lean),fr:r3(clamp(low-L[0].y,0,1)),wl:wr(15).map(r3),wrr:wr(16).map(r3),el:Math.round(ang(11,13,15)),er:Math.round(ang(12,14,16)),hf:(near(15)||near(16))?1:0,cut,pw:r3(pw/w)};
+}
+const FOOD=['banana','apple','sandwich','orange','broccoli','carrot','hot dog','pizza','donut','cake'],
+  DINE=['bowl','cup','wine glass','fork','knife','spoon','dining table','bottle'],
+  ANIM=['bird','cat','dog','horse','sheep','cow','elephant','bear','zebra','giraffe'],
+  VEH=['bicycle','car','motorcycle','airplane','bus','train','truck','boat','traffic light','fire hydrant','stop sign','parking meter','bench'];
+function objFeat(w,h){
+  const r=OD.detect(cv),o={v:1,person:0,pa:0,food:0,dine:0,animal:0,vehicle:0,top:[]};
+  for(const d of (r&&r.detections)||[]){
+    const c=d.categories&&d.categories[0];if(!c)continue;const n=c.categoryName,sc=c.score,b=d.boundingBox,a=b?(b.width*b.height)/(w*h):0;
+    if(n==='person'){if(sc>=.45){o.person++;o.pa=Math.max(o.pa,a)}}
+    else if(FOOD.includes(n))o.food=Math.max(o.food,sc);
+    else if(DINE.includes(n))o.dine=Math.max(o.dine,sc);
+    else if(ANIM.includes(n))o.animal=Math.max(o.animal,sc);
+    else if(VEH.includes(n))o.vehicle=Math.max(o.vehicle,sc);
+    if(o.top.length<3&&sc>=.45)o.top.push(n);
+  }
+  return o;
+}
+const ALBUMS={'셀카':'🤳','단체':'👥','인물':'🙂','음식':'🍽️','동물':'🐾','거리·탈것':'🚲','풍경·여행':'🏞️','일상':'📷'};
+function albumOf(p){
+  const o=p.obj,f=p.ff,nf=f&&f.n||0,np=o?o.person:0,t=p.tf;
+  if(o&&(o.food>=.45||(o.dine>=.5&&np===0)))return'음식';
+  if(o&&o.animal>=.5&&o.pa<.3)return'동물';
+  if(np>=3||nf>=3)return'단체';
+  if(nf>=1&&f.size>.3)return'셀카';
+  if(np>=1||nf>=1)return'인물';
+  if(o&&o.vehicle>=.5)return'거리·탈것';
+  if(t){const hs=t.hue.slice(3,9).reduce((a,b)=>a+b,0),neu=t.hue[12];if(hs/(1-neu+.01)>.45&&neu<.7||(t.mean>.5&&t.sat>.3&&hs>.25))return'풍경·여행'}
+  return o?'일상':(np||nf)?'인물':'일상';
 }
 function faceFeat(w,h){
   let r=FL.detect(cv);
@@ -871,6 +971,9 @@ async function analyze(file){
   const {im,url}=await loadImg(file);
   try{
     let ff;if(needFace()&&FL){try{const [fw,fh]=fit(im,768);ff=faceFeat(fw,fh)}catch(e){}}
+    let po,ob;
+    if(OPT.pose&&PL){try{const [pw,ph]=fit(im,640);po=poseFeat(pw,ph)}catch(e){po=null}}
+    if(OPT.album&&OD){try{const [ow,oh]=fit(im,640);ob=objFeat(ow,oh)}catch(e){ob=null}}
     const [w,h]=fit(im,512),d=cx.getImageData(0,0,w,h).data,n=w*h,g=new Float32Array(n);
     let s=0,s2=0,hi=0,lo=0,a=0,a2=0,b=0,b2=0;
     for(let i=0,j=0;i<n;i++,j+=4){const r=d[j],G=d[j+1],B=d[j+2],y=.299*r+.587*G+.114*B;g[i]=y;s+=y;s2+=y*y;if(y>=250)hi++;if(y<=6)lo++;const rg=r-G,yb=.5*(r+G)-B;a+=rg;a2+=rg*rg;b+=yb;b2+=yb*yb}
@@ -885,7 +988,7 @@ async function analyze(file){
     for(let y=0;y<8;y++)for(let x=0;x<8;x++){const p=(y*9+x)*4,q=p+4;hash.push(t[p]*.3+t[p+1]*.59+t[p+2]*.11>t[q]*.3+t[q+1]*.59+t[q+2]*.11?1:0)}
     for(let k=0;k<t.length;k+=4){R+=t[k];Gs+=t[k+1];Bs+=t[k+2]}
     fit(im,440);const tb=await toBlob(.8);
-    return{tf,ff,tl,mean,contrast,colorful,hi:hi/n,lo:lo/n,sharp,hash,avg:[R/72,Gs/72,Bs/72],tb,thumb:URL.createObjectURL(tb)};
+    return{tf,ff,pose:po,obj:ob,tl,mean,contrast,colorful,hi:hi/n,lo:lo/n,sharp,hash,avg:[R/72,Gs/72,Bs/72],tb,thumb:URL.createObjectURL(tb)};
   }finally{URL.revokeObjectURL(url)}
 }
 
@@ -894,6 +997,9 @@ async function addFiles(list){
   if(!files.length||busy||refBusy)return;
   busy=true;$('#prog').hidden=false;$('#pickL').hidden=true;$('#drop').classList.add('busy');
   if(needFace()&&!FL){$('#dt').textContent='얼굴 인식 준비 중';try{await faceModel()}catch(e){$('#frefMsg').textContent='얼굴 인식을 못 불러와서 이번엔 얼굴 점수와 눈 감음 확인 없이 골라요.'}}
+  const vm=$('#restoreMsg');
+  if(OPT.pose&&!PL){$('#dt').textContent='몸 자세 인식 준비 중';try{await poseModel()}catch(e){vm.hidden=false;vm.textContent='몸 자세 인식을 불러오지 못했어요. 이번엔 건너뛰어요.'}}
+  if(OPT.album&&!OD){$('#dt').textContent='사진 종류 인식 준비 중';try{await objModel()}catch(e){vm.hidden=false;vm.textContent='사진 종류 인식을 불러오지 못했어요. 이번엔 건너뛰어요.'}}
   let done=0;
   for(const f of files){
     $('#dt').textContent=`분석 중 ${done+1} / ${files.length}`;$('#ds').textContent=f.name;
@@ -921,7 +1027,9 @@ function score(){
     p.base=p.ai?.65*p.ai.vibe*10+.35*p.local:p.local;
     p.taste=taste(p.tf);p.face=faceScore(p.ff);
     p.learn=LW?learnScore(p.tf):null;
-    const ws=[[p.taste&&p.taste.score,1],[p.face&&p.face.score,1],[p.learn&&p.learn.score,1.5*LW*learnConf()]].filter(x=>x[0]!=null&&x[1]>0);
+    p.learnF=LW&&p.ff&&p.ff.n?learnKnn(p.ff,'fx',fsim):null;p.learnP=LW&&p.pose&&p.pose.n?learnKnn(p.pose,'po',psim):null;
+    p.album=albumOf(p);
+    const ws=[[p.taste&&p.taste.score,1],[p.face&&p.face.score,1],[p.learn&&p.learn.score,1.5*LW*learnConf()],[p.learnF&&p.learnF.score,.9*LW*(p.learnF?p.learnF.conf:0)],[p.learnP&&p.learnP.score,.9*LW*(p.learnP?p.learnP.conf:0)]].filter(x=>x[0]!=null&&x[1]>0);
     p.my=ws.length?ws.reduce((a,x)=>a+x[0]*x[1],0)/ws.reduce((a,x)=>a+x[1],0):null;
     if(p.face&&p.face.closed&&(p.taste||p.learn))p.my=Math.min(p.my,p.face.score);
     p.final=p.my!=null&&TW?(1-TW)*p.base+TW*p.my:p.base;
@@ -961,12 +1069,26 @@ function myLine(p){const a=[];if(p.taste)a.push('추구미 '+p.taste.score);if(p
 const isOut=p=>p.keep===false||(p.rej&&p.keep!==true);
 
 /* 피드 미리보기: 밝은 컷과 어두운 컷, 따뜻한 컷과 차가운 컷이 번갈아 오게 배치 */
+let feedMemo={key:'',val:[]},feedN=0;
 function feedOrder(a){
-  if(a.length<3)return a;
-  const light=[...a].sort((x,y)=>(y.mean||0)-(x.mean||0)),hi=light.slice(0,Math.ceil(a.length/2)),lo=light.slice(Math.ceil(a.length/2));
-  const byScore=(x,y)=>y.final-x.final;hi.sort(byScore);lo.sort(byScore);
-  const out=[];for(let i=0;out.length<a.length;i++){const row=Math.floor(i/3),col=i%3,useHi=(row+col)%2===0;const q=useHi?(hi.length?hi:lo):(lo.length?lo:hi);out.push(q.shift())}
-  return out;
+  const n=a.length;if(n<4)return a;
+  const key=a.map(p=>p.uid+':'+Math.round(p.final)+':'+(p.album||'')).join();if(feedMemo.key===key)return feedMemo.val;
+  const rank=new Map(a.map((p,i)=>[p,i])),cols=3,rows=Math.ceil(n/cols);
+  const pen=(A,B)=>{if(!A||!B)return 0;let c=0;
+    if(A.tf&&B.tf){const q=sim(A.tf,B.tf);c+=1.4*q.comp**3+.5*(1-near(A.tf.warm,B.tf.warm,.12))+.4*near(A.tf.mean,B.tf.mean,.05)}
+    if(A.album&&A.album===B.album)c+=.6;if(A.grp!=null&&A.grp===B.grp)c+=3;return c};
+  const cost=o=>{let c=0;for(let i=0;i<n;i++){const r=Math.floor(i/cols),col=i%cols;if(col<cols-1&&i+1<n)c+=pen(o[i],o[i+1]);if(i+cols<n)c+=pen(o[i],o[i+cols]);c+=rank.get(o[i])*(r/Math.max(1,rows-1))*.14}return c};
+  let cur=a.slice(),cc=cost(cur),best=cur.slice(),bc=cc,seed=n*7919+13;
+  const rnd=()=>(seed=(seed*1664525+1013904223)>>>0)/4294967296;
+  for(let it=0;it<4000;it++){const i=(rnd()*n)|0,j=(rnd()*n)|0;if(i===j)continue;
+    [cur[i],cur[j]]=[cur[j],cur[i]];const c=cost(cur);
+    if(c<=cc||rnd()<Math.exp((cc-c)*(1-it/4000)*8)){cc=c;if(c<bc){bc=c;best=cur.slice()}}else[cur[i],cur[j]]=[cur[j],cur[i]]}
+  feedMemo={key,val:best};return best;
+}
+function albumGroups(ok){
+  const m={};for(const p of ok)(m[p.album||'일상']??=[]).push(p);
+  const g=Object.entries(m).map(([name,list])=>({name,emoji:ALBUMS[name]||'📷',list:list.sort((a,b)=>b.final-a.final)}));
+  g.sort((a,b)=>(a.name==='일상')-(b.name==='일상')||b.list.length-a.list.length);return g;
 }
 function lists(){
   const ok=P.filter(p=>!p.err);
@@ -977,14 +1099,28 @@ function lists(){
     dup:(P.groups||[]).flat(),
     rej:ok.filter(isOut),
     feed:feedOrder(ok.filter(p=>p.pick).sort((a,b)=>b.final-a.final).slice(0,12)),
+    albums:albumGroups(ok),
     all:ok
   };
 }
 
+function bestWhy(b,rest){
+  const w=[];const mx=k=>Math.max(...rest.map(p=>p[k]||0));
+  if(b.sharp>mx('sharp')*1.15)w.push('제일 선명해요');
+  if(rest.some(p=>eyesShut(p)||(p.awk||[]).length)&&!(b.awk||[]).length&&!eyesShut(b))w.push('표정·자세가 자연스러워요');
+  if(b.my!=null&&rest.every(p=>(p.my==null?-1:p.my)<b.my-3))w.push('내 취향에 제일 가까워요');
+  if(b.keep===true)w.push('내가 킵했어요');
+  if(!w.length)w.push('종합 점수가 가장 높아요');
+  return w.slice(0,3).join(' · ');
+}
+function bestGroup(g){
+  const b=g[0],rest=g.slice(1);
+  return`<div class="grp best"><h3>비슷한 컷 ${g.length}장 · 베스트 1장</h3><button class="ph bigph${b.keep===true?' kp':''}" data-i="${b.i}" aria-label="${esc(b.name)}"><img src="${b.thumb}" alt="" loading="lazy"><span class="bd r">⭐ 베스트</span><span class="ts">${esc(bestWhy(b,rest))}</span></button><div class="grid">${rest.map(p=>card(p,'dup')).join('')}</div><p class="hint">다른 컷이 더 마음에 들면 눌러서 ♥ 킵하면 그 컷이 베스트로 바뀌어요.</p></div>`;
+}
 function card(p,mode,i){
   let bd='';
   if(mode==='pick')bd=`<span class="bd r">${i+1}위</span>`;
-  else if(mode==='feed')bd='';
+  else if(mode==='feed')bd=`<span class="bd y">${feedN-i}번째</span>`;
   else if(mode==='taste'){const k=sk();const v=sv(p);bd=`<span class="bd y">${k==='face'&&v<0?'얼굴 안 보임':`${k==='vibe'?'추구미':k==='face'?'얼굴':'취향'} ${Math.round(v)}`}</span>`}
   else if(mode==='edit')bd=`<span class="bd y">보정 ${Math.round(p.edit)}</span>`;
   else if(mode==='rej')bd=`<span class="bd">${esc(p.keep===false?'직접 뺌':p.reasons[0]||'')}</span>`;
@@ -1005,16 +1141,18 @@ async function shareFiles(fs){
 function render(){
   const L=lists();
   if(tab==='taste'&&!hasMy()||tab==='feed'&&L.pick.length<3)tab='pick';
-  $('#tabs').innerHTML=TABS.filter(([k])=>(k!=='taste'||hasMy())&&(k!=='feed'||L.pick.length>=3)).map(([k,l])=>`<button aria-pressed="${k===tab}" data-t="${k}">${l} <em>${k==='dup'?(P.groups||[]).length+'묶음':L[k].length}</em></button>`).join('');
+  $('#tabs').innerHTML=TABS.filter(([k])=>(k!=='taste'||hasMy())&&(k!=='feed'||L.pick.length>=3)&&(k!=='album'||P.some(p=>p.obj||p.ff))).map(([k,l])=>`<button aria-pressed="${k===tab}" data-t="${k}">${l} <em>${k==='dup'?(P.groups||[]).length+'묶음':k==='album'?L.albums.length+'종류':L[k].length}</em></button>`).join('');
   const bad=P.filter(p=>p.err).length;
   $('#sum').textContent=`${L.all.length}장 중 ${L.pick.length}장 추천`+(P.some(p=>p.ai)?` · AI 판정 ${P.filter(p=>p.ai).length}장`:'')+(bad?` · 못 연 사진 ${bad}장 (HEIC는 사파리에서 열어줘요)`:'');
   const hint={pick:'빨간 동그라미가 건질 사진이에요. 순위는 선명도, 노출, 색감'+(hasMy()&&TW?'에 내 취향 점수':'')+(P.some(p=>p.ai)?', AI 느좋 점수':'')+'를 더해 정해요.',taste:(REFS.length&&FREFS.length?'추구미 점수(색감·밝기·분위기·구도)와 얼굴 점수(크기·각도·표정·얼굴 밝기)를 합친 순서예요. 위 정렬에서 하나만 골라 볼 수도 있어요.':REFS.length?'내 추구미 사진과 색감, 밝기, 분위기, 구도가 닮은 순서예요.':'내 얼굴이 잘 나온 사진과 얼굴 크기, 각도, 표정, 밝기가 닮은 순서예요. 얼굴이 안 보이는 사진(풍경, 음식 등)은 얼굴 점수가 없어요.')+' 흔들리거나 비슷한 컷은 빠져 있어요.',edit:'보정했을 때 살아날 여지가 큰 순서예요. 하이라이트가 안 날아가고 선명한 사진이 위로 와요.',dup:'연사나 비슷한 구도끼리 묶었어요. 묶음마다 첫 번째만 추천에 들어가요.',rej:'흔들리거나 눈을 감았거나 노출이 망가진 사진이에요. 아까운 건 눌러서 킵하면 돼요.',all:'넣은 순서 그대로예요.'};
-  hint.feed='추천 사진을 인스타 프로필 격자(4:5)로 미리 본 모습이에요. 밝은 컷과 어두운 컷이 번갈아 오게 놓았어요. 위에서부터 이 순서로 올리면 피드가 고르게 보여요.';
+  hint.feed='인스타 프로필에서는 가장 최근에 올린 사진이 왼쪽 위에 와요. 같은 컷이 붙거나 색이 한쪽으로 쏠리지 않게 놓은 모습이에요. 사진에 적힌 번호 순서(1번째부터)대로 올리면 프로필이 이 화면과 똑같이 돼요.';
+  hint.album='사진 속 사람, 음식, 풍경 등을 보고 폰 안에서 자동으로 나눈 앨범이에요. 사진을 눌러 틀린 분류도 확인할 수 있어요.';
   let html=`<p class="lead h">${hint[tab]}</p>`;
-  view=tab==='dup'?L.dup:L[tab];
+  view=tab==='dup'?L.dup:tab==='album'?L.albums.flatMap(g=>g.list):L[tab];
   if(!view.length)html+=`<p class="empty">${tab==='dup'?'비슷한 사진 묶음이 없어요.':'여기엔 사진이 없어요.'}</p>`;
-  else if(tab==='dup')html+=P.groups.map(g=>`<div class="grp"><h3>비슷한 컷 ${g.length}장</h3><div class="grid">${g.map(p=>card(p,'dup')).join('')}</div></div>`).join('');
-  else if(tab==='feed'){html+=`<div class="fhead"><i><img src="${(view[0]||{}).thumb||''}" alt=""></i><span><b>내 피드</b><span>게시물 ${view.length}개 미리보기</span></span></div><div class="feed">${view.map((p,i)=>card(p,'feed',i)).join('')}</div>`}
+  else if(tab==='dup')html+=P.groups.map(g=>bestGroup(g)).join('');
+  else if(tab==='album')html+=L.albums.map(g=>`<div class="grp"><h3>${g.emoji} ${esc(g.name)} · ${g.list.length}장${g.list.some(p=>p.pick)?` · 추천 ${g.list.filter(p=>p.pick).length}장`:''}</h3><div class="grid">${g.list.map(p=>card(p,'all')).join('')}</div></div>`).join('');
+  else if(tab==='feed'){feedN=view.length;html+=`<div class="fhead"><i><img src="${(view[0]||{}).thumb||''}" alt=""></i><span><b>내 피드</b><span>게시물 ${view.length}개 미리보기</span></span></div><div class="feed">${view.map((p,i)=>card(p,'feed',i)).join('')}</div><div class="row" style="margin-top:12px"><button class="pri" id="feedCopy">올릴 순서대로 파일명 복사</button></div>`}
   else html+=`<div class="grid">${view.map((p,i)=>card(p,tab,i)).join('')}</div>`;
   $('#sheet').innerHTML=html;
   $('#copy').hidden=tab!=='pick'||!L.pick.length;
@@ -1083,6 +1221,9 @@ function showV(){
   ch.push([`종합 ${Math.round(p.final)}`,'']);ch.push([`보정각 ${Math.round(p.edit)}`,'y']);
   if(p.taste)ch.push([`추구미 ${p.taste.score}`,'t']);
   if(p.learn)ch.push([`내 스와이프 취향 ${p.learn.score}`,'t']);
+  if(p.learnF)ch.push([`표정 학습 ${p.learnF.score}`,'t']);
+  if(p.learnP)ch.push([`포즈 학습 ${p.learnP.score}`,'t']);
+  if(p.album)ch.push([(ALBUMS[p.album]||'')+' '+p.album,'']);
   if(p.face)ch.push([`얼굴 ${p.face.score}`,'t']);else if(FREFS.length&&p.ff&&!p.ff.n)ch.push(['이 사진에선 얼굴이 안 보여서 얼굴 점수는 없어요','']);
   if(eyesShut(p)&&!OPT.eye)ch.push(['눈 감은 것 같음','r']);
   if(p.blur&&!OPT.blur)ch.push(['흔들림 의심','r']);
@@ -1152,14 +1293,20 @@ $('#setRen').onclick=()=>{const t=curSet(),nm=askName('세트 이름',t.name);if
 $('#setDel').onclick=()=>{if(refBusy||SETS.sets.length<2)return;const t=curSet();if(!confirm(`'${t.name}' 세트를 지울까요? 안에 든 추구미 사진 ${t.refs.length}장도 같이 지워져요.`))return;
   SETS.sets=SETS.sets.filter(x=>x!==t);SETS.cur=SETS.sets[0].id;REFS=curSet().refs;saveRefs();retaste()};
 function saveOpt(){mirrorSoon();try{localStorage.setItem('geonjim.opt',JSON.stringify(OPT))}catch(e){}}
-$('#oBlur').checked=OPT.blur;$('#oEye').checked=OPT.eye;$('#oAwk').checked=OPT.awk;
+$('#oBlur').checked=OPT.blur;$('#oEye').checked=OPT.eye;$('#oAwk').checked=OPT.awk;$('#oPose').checked=OPT.pose;$('#oAlbum').checked=OPT.album;
 $('#oBlur').addEventListener('change',e=>{OPT.blur=e.target.checked;saveOpt();if(P.length){score();render()}});
 async function faceToggle(){
-  if(needFace()&&P.length&&!busy&&!refBusy){busy=true;const S=$('#sum');
-    try{S.textContent='얼굴 확인 준비 중';await faceModel();const t=document.createTextNode('');S.textContent='';S.appendChild(t);await faceScanAll(t)}catch(_){$('#frefMsg').textContent='얼굴 인식을 불러오지 못했어요.'}
+  if(P.length&&!busy&&!refBusy){busy=true;const S=$('#sum');
+    try{S.textContent='인식 준비 중';
+      if(needFace())await faceModel().catch(()=>{});
+      if(OPT.pose)await poseModel().catch(()=>{});
+      if(OPT.album)await objModel().catch(()=>{});
+      const t=document.createTextNode('');S.textContent='';S.appendChild(t);await faceScanAll(t)}catch(_){$('#frefMsg').textContent='인식 파일을 불러오지 못했어요.'}
     busy=false}
   if(P.length){score();render()}
 }
+$('#oPose').addEventListener('change',e=>{OPT.pose=e.target.checked;saveOpt();faceToggle()});
+$('#oAlbum').addEventListener('change',e=>{OPT.album=e.target.checked;saveOpt();faceToggle()});
 $('#oAwk').addEventListener('change',e=>{OPT.awk=e.target.checked;saveOpt();faceToggle()});
 $('#oEye').addEventListener('change',async e=>{OPT.eye=e.target.checked;saveOpt();
   if(OPT.eye&&P.length&&!busy&&!refBusy){busy=true;const S=$('#sum');
@@ -1183,11 +1330,16 @@ function renderFrefs(){
 }
 function refaces(){renderFrefs();if(P.length){score();render()}}
 async function faceScanAll(L){
-  const todo=P.filter(p=>!p.err&&p.ff===undefined);
+  const need=p=>!p.err&&((needFace()&&FL&&p.ff===undefined)||(OPT.pose&&PL&&p.pose===undefined)||(OPT.album&&OD&&p.obj===undefined));
+  const todo=P.filter(need);
   for(const [k,p] of todo.entries()){
-    L.textContent=`찍은 사진 얼굴 보는 중 ${k+1} / ${todo.length}`;
-    try{p.ff=await faceOf(p.file)}catch(e){p.ff=null}
-    if(k%4===3)await new Promise(r=>setTimeout(r,0));
+    L.textContent=`사진 살펴보는 중 ${k+1} / ${todo.length}`;
+    try{const {im,url}=await loadImg(p.file);try{
+      if(needFace()&&FL&&p.ff===undefined){try{const [w,h]=fit(im,768);p.ff=faceFeat(w,h)}catch(e){p.ff=null}}
+      if(OPT.pose&&PL&&p.pose===undefined){try{const [w,h]=fit(im,640);p.pose=poseFeat(w,h)}catch(e){p.pose=null}}
+      if(OPT.album&&OD&&p.obj===undefined){try{const [w,h]=fit(im,640);p.obj=objFeat(w,h)}catch(e){p.obj=null}}
+    }finally{URL.revokeObjectURL(url)}}catch(e){}
+    if(k%3===2)await new Promise(r=>setTimeout(r,0));
   }
   saveSoon();
 }
@@ -1309,7 +1461,7 @@ function swOpen(){
   SW={list,i:0,hist:[]};$('#swp').hidden=false;document.body.style.overflow='hidden';swDraw();
 }
 function swClose(){if(!SW)return;$('#swp').hidden=true;document.body.style.overflow='';swU.forEach(u=>URL.revokeObjectURL(u));swU.clear();SW=null;$('#deck').innerHTML='';score();render()}
-function swMeta(p,i){const m=[`${i+1}위 후보`];if(p.learn)m.push('내 취향 '+p.learn.score);if(p.taste)m.push('추구미 '+p.taste.score);if(p.face)m.push('얼굴 '+p.face.score);if(p.keep===true)m.push('♥ 킵함');if(p.tips&&p.tips[0])m.push(p.tips[0]);return m.map(t=>`<span>${esc(t)}</span>`).join('')}
+function swMeta(p,i){const m=[`${i+1}위 후보`];if(p.learn)m.push('내 취향 '+p.learn.score);if(p.learnF)m.push('표정 '+p.learnF.score);if(p.learnP)m.push('포즈 '+p.learnP.score);if(p.album&&p.album!=='일상')m.push(p.album);if(p.taste)m.push('추구미 '+p.taste.score);if(p.face)m.push('얼굴 '+p.face.score);if(p.keep===true)m.push('♥ 킵함');if(p.tips&&p.tips[0])m.push(p.tips[0]);return m.map(t=>`<span>${esc(t)}</span>`).join('')}
 function swDraw(){
   const {list,i}=SW,d=$('#deck');$('#swUndo').disabled=!SW.hist.length;
   for(const [p,u] of swU)if(list.indexOf(p)<i-1||list.indexOf(p)>i+1){URL.revokeObjectURL(u);swU.delete(p)}
@@ -1371,6 +1523,11 @@ $('#swUndo').onclick=()=>{if(!SW||!SW.hist.length||SW.anim)return;const [p,k]=SW
 $('#deck').addEventListener('click',e=>{if(e.target.closest('[data-end]'))swClose()});
 document.addEventListener('keydown',e=>{if(!SW)return;if(e.key==='ArrowRight')swAct(true,1);else if(e.key==='ArrowLeft')swAct(false,-1);else if(e.key==='Escape')swClose()});
 
+$('#sheet').addEventListener('click',async e=>{
+  if(!e.target.closest('#feedCopy'))return;const b=e.target.closest('#feedCopy'),t=lists().feed.slice().reverse().map(p=>p.name).join('\n');
+  try{await navigator.clipboard.writeText(t);b.textContent='복사했어요 (1번째부터)'}catch(_){const ta=$('#names');ta.value=t;ta.hidden=false;ta.select();b.textContent='아래 목록을 복사해요'}
+  setTimeout(()=>{b.textContent='올릴 순서대로 파일명 복사'},2200);
+});
 $('#aiGo').onclick=runAI;$('#aiStop').onclick=()=>{aiCtl&&aiCtl.abort()};
 
 (async()=>{await restorePrefs();await restorePhotos();mirrorSoon();try{askPersist()}catch(e){}})();
