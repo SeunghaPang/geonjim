@@ -176,7 +176,7 @@ body.has #res{order:2}body.has .prefs{order:3;margin-top:22px}body.has .foot{ord
 
 /* 크게 보기 */
 .vw{position:fixed;inset:0;background:#000;z-index:30;display:grid;grid-template-rows:minmax(0,1fr) auto;color:#f4f0e9}
-.vw .stage{display:grid;place-items:center;padding:calc(var(--sat) + 8px) 8px 8px;min-height:0;position:relative}
+.vw .stage{touch-action:none;display:grid;place-items:center;padding:calc(var(--sat) + 8px) 8px 8px;min-height:0;position:relative}
 .vw .stage img{max-width:100%;max-height:100%;object-fit:contain;border-radius:6px}
 .vw .badge{white-space:nowrap;cursor:pointer;position:absolute;top:calc(var(--sat) + 16px);left:50%;transform:translateX(-50%);font-size:12px;font-weight:700;padding:6px 12px;border-radius:20px;background:#f4c34f;color:#1d1b18}
 .vw .info{padding:14px max(16px,env(safe-area-inset-left)) calc(var(--sab) + 14px);background:#161513;border-radius:22px 22px 0 0;display:grid;gap:10px}
@@ -194,20 +194,21 @@ body.has #res{order:2}body.has .prefs{order:3;margin-top:22px}body.has .foot{ord
 .vw .ctl .fx[aria-pressed=true]{background:var(--yel);color:#1d1b18}
 
 /* 스와이프 */
-.swp{position:fixed;inset:0;z-index:40;background:var(--bg);display:grid;grid-template-rows:auto minmax(0,1fr) auto;padding:calc(var(--sat) + 10px) 16px calc(var(--sab) + 14px)}
+.swp{position:fixed;inset:0;z-index:40;background:var(--bg);display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;padding:calc(var(--sat) + 10px) 16px calc(var(--sab) + 14px)}
 .swp header{display:flex;align-items:center;gap:10px}
 .swp header b{font:700 19px var(--serif);flex:1}
 .swp header span{font-size:13px;color:var(--mute)}
 .swp header button{min-height:40px;padding:0 14px;font-size:14px}
 .deck{position:relative;margin:14px 0;touch-action:none}
 .cardx{position:absolute;inset:0;border-radius:26px;overflow:hidden;background:#000;box-shadow:0 20px 40px -20px #0008;will-change:transform}
-.cardx img{width:100%;height:100%;object-fit:contain;display:block;pointer-events:none;user-select:none;-webkit-user-select:none}
+.cardx img{width:100%;height:100%;object-fit:contain;display:block;pointer-events:none;user-select:none;-webkit-user-select:none;transform-origin:center;will-change:transform}
 .cardx.back{transform:scale(.94) translateY(14px);opacity:.6}
 .cardx .st{position:absolute;top:22px;font:800 22px/1 var(--sans);padding:8px 14px;border-radius:12px;border:3px solid;opacity:0;letter-spacing:.02em}
 .cardx .st.k{left:20px;color:#3ddc84;border-color:#3ddc84;transform:rotate(-12deg)}
 .cardx .st.x{right:20px;color:#ff5440;border-color:#ff5440;transform:rotate(12deg)}
 .cardx .meta{position:absolute;left:0;right:0;bottom:0;padding:40px 16px 14px;background:linear-gradient(transparent,#000c);color:#fff;font-size:13px;display:flex;flex-wrap:wrap;gap:6px}
 .cardx .meta span{background:#fff2;padding:4px 9px;border-radius:12px;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.swhint{margin:0 0 10px;text-align:center;font-size:12.5px;color:var(--mute)}
 .swbtn{display:flex;justify-content:center;gap:18px;align-items:center}
 .swbtn button{width:64px;height:64px;border-radius:50%;padding:0;font-size:26px;background:var(--sf);box-shadow:0 8px 20px -10px #0006}
 .swbtn .u{width:48px;height:48px;font-size:18px}
@@ -233,6 +234,7 @@ body.has #res{order:2}body.has .prefs{order:3;margin-top:22px}body.has .foot{ord
       <div class="prog" id="prog" hidden><i id="pbar"></i></div>
       <div class="opts">
         <label class="sw"><span>흔들린 컷 자동 빼기</span><input type="checkbox" id="oBlur" role="switch"></label>
+        <label class="sw"><span>어정쩡한 컷 자동 빼기<small>반쯤 감은 눈, 말하다 만 입, 잘린 얼굴, 과하게 기울거나 돌아간 고개</small></span><input type="checkbox" id="oAwk" role="switch"></label>
         <label class="sw"><span>눈 감은 컷 자동 빼기<small>처음 한 번 얼굴 인식 파일(약 19MB)을 받아요</small></span><input type="checkbox" id="oEye" role="switch"></label>
       </div>
     </div>
@@ -322,7 +324,8 @@ body.has #res{order:2}body.has .prefs{order:3;margin-top:22px}body.has .foot{ord
 <div class="swp" id="swp" hidden role="dialog" aria-modal="true" aria-label="스와이프로 고르기">
   <header><b>스와이프로 고르기</b><span id="swCount"></span><button id="swClose">끝내기</button></header>
   <div class="deck" id="deck"></div>
-  <div class="swbtn"><button class="u" id="swUndo" aria-label="되돌리기">↺</button><button class="no" id="swNo" aria-label="빼기">✕</button><button class="yes" id="swYes" aria-label="킵">♥</button><button class="u" id="swSkip" aria-label="건너뛰기">↷</button></div>
+  <p class="swhint" id="swHint">두 번 탭하거나 두 손가락으로 벌리면 확대돼요. 확대 중엔 드래그로 이동해요.</p>
+  <div class="swbtn"><button class="u" id="swUndo" aria-label="되돌리기">↺</button><button class="no" id="swNo" aria-label="빼기">✕</button><button class="yes" id="swYes" aria-label="킵">♥</button><button class="u" id="swZoom" aria-label="확대">🔍</button><button class="u" id="swSkip" aria-label="건너뛰기">↷</button></div>
 </div>
 
 <script>
@@ -535,8 +538,18 @@ const FK='geonjim.faces.v1';
 let FREFS=[];try{FREFS=JSON.parse(localStorage.getItem(FK)||'[]').filter(r=>r&&r.f&&r.f.v===1&&r.th)}catch(e){FREFS=[]}
 function saveFrefs(){try{localStorage.setItem(FK,JSON.stringify(FREFS));return true}catch(e){return false}}
 let FL=null,FLp=null,fcv=null;
-let OPT={blur:true,eye:true};try{Object.assign(OPT,JSON.parse(localStorage.getItem('geonjim.opt')||'{}'))}catch(e){}
-const needFace=()=>FREFS.length>0||OPT.eye;
+let OPT={blur:true,eye:true,awk:true};try{Object.assign(OPT,JSON.parse(localStorage.getItem('geonjim.opt')||'{}'))}catch(e){}
+const needFace=()=>FREFS.length>0||OPT.eye||OPT.awk;
+function awkOf(p){
+  const f=p.ff;if(!f||!f.n)return[];const a=[];
+  if(f.blink>.35&&f.blink<=.6)a.push('눈 반쯤 감김');
+  if(f.jaw>.12&&f.jaw<.45&&f.smile<.3)a.push('입이 어정쩡하게 벌어짐');
+  if(f.edge&&f.size>.08)a.push('얼굴이 프레임에 잘림');
+  if(Math.abs(f.roll)>20)a.push('고개가 많이 기울어짐');
+  if(Math.abs(f.yaw)>.45)a.push('고개가 너무 돌아감');
+  return a;
+}
+const awkHard=p=>(p.awk||[]).length>=2||(p.awk||[]).some(x=>x==='눈 반쯤 감김'||x==='얼굴이 프레임에 잘림');
 const eyesShut=p=>!!(p.ff&&p.ff.n&&p.ff.blink>.6);
 function faceModel(){
   if(FL)return Promise.resolve(FL);
@@ -575,7 +588,7 @@ function faceFeat(w,h){
   if(X1>X0&&Y1>Y0){const d=cx.getImageData(X0,Y0,X1-X0,Y1-Y0).data;for(let j=0;j<d.length;j+=16){ly+=.299*d[j]+.587*d[j+1]+.114*d[j+2];lw+=(d[j]-d[j+2])/255;c++}}
   return{v:1,n:r.faceLandmarks.length,size:r3(Math.sqrt(best.a)),cx:r3((best.x0+best.x1)/2),cy:r3((best.y0+best.y1)/2),roll:r3(roll),yaw:r3(yaw),
     smile:r3(((bs.mouthSmileLeft||0)+(bs.mouthSmileRight||0))/2),blink:r3(Math.max(bs.eyeBlinkLeft||0,bs.eyeBlinkRight||0)),jaw:r3(bs.jawOpen||0),
-    lum:r3(c?ly/c/255:.5),warm:r3(c?lw/c:0)};
+    lum:r3(c?ly/c/255:.5),warm:r3(c?lw/c:0),edge:(best.x0<.015||best.x1>.985||best.y0<.01||best.y1>.99)?1:0};
 }
 async function faceOf(file){
   const {im,url}=await loadImg(file);
@@ -705,6 +718,8 @@ function score(){
     if(p.hi>.3||p.mean>232)p.reasons.push('너무 밝음');
     if(p.lo>.5||p.mean<28)p.reasons.push('너무 어두움');
     if(p.ai&&p.ai.reject)p.reasons.push(p.ai.why||'AI가 뺌');
+    p.awk=awkOf(p);
+    if(OPT.awk&&p.awk.length){p.final=Math.max(0,p.final-Math.min(30,12*p.awk.length));if(awkHard(p))p.reasons.push('어정쩡한 표정·자세')}
     p.rej=p.reasons.length>0;p.dup=false;p.grp=null;
   }
   const par=ok.map((_,i)=>i),find=i=>par[i]===i?i:(par[i]=find(par[i]));
@@ -844,7 +859,7 @@ async function runAI(){
 function openV(i){vi=i;showV();$('#vw').hidden=false;document.body.style.overflow='hidden';$('#vclose').focus()}
 function showV(){
   const p=view[vi];if(!p)return;
-  if(vurl)URL.revokeObjectURL(vurl);vurl=URL.createObjectURL(p.file);$('#vimg').src=vurl;
+  if(vurl)URL.revokeObjectURL(vurl);vurl=URL.createObjectURL(p.file);$('#vimg').src=vurl;VZ.reset();
   $('#vfxsave').textContent=p.fixFile?'보정본 저장 (준비됨)':'보정본 저장';$('#vfxsave').disabled=false;
   if(fxOn)fxPreview();else $('#vbadge').hidden=true;
   $('#vname').textContent=`${p.name}  (${vi+1} / ${view.length})`;
@@ -855,6 +870,7 @@ function showV(){
   if(p.face)ch.push([`얼굴 ${p.face.score}`,'t']);else if(FREFS.length&&p.ff&&!p.ff.n)ch.push(['이 사진에선 얼굴이 안 보여서 얼굴 점수는 없어요','']);
   if(eyesShut(p)&&!OPT.eye)ch.push(['눈 감은 것 같음','r']);
   if(p.blur&&!OPT.blur)ch.push(['흔들림 의심','r']);
+  for(const x of p.awk||[])ch.push([x,OPT.awk?'r':'']);
   if(p.ai)ch.push([`느좋 ${p.ai.vibe}/10`,'']);
   if(p.ai&&p.ai.tag)ch.push([p.ai.tag,'']);
   if(p.dup)ch.push(['비슷한 컷 중 덜 나음','']);
@@ -920,8 +936,15 @@ $('#setRen').onclick=()=>{const t=curSet(),nm=askName('세트 이름',t.name);if
 $('#setDel').onclick=()=>{if(refBusy||SETS.sets.length<2)return;const t=curSet();if(!confirm(`'${t.name}' 세트를 지울까요? 안에 든 추구미 사진 ${t.refs.length}장도 같이 지워져요.`))return;
   SETS.sets=SETS.sets.filter(x=>x!==t);SETS.cur=SETS.sets[0].id;REFS=curSet().refs;saveRefs();retaste()};
 function saveOpt(){try{localStorage.setItem('geonjim.opt',JSON.stringify(OPT))}catch(e){}}
-$('#oBlur').checked=OPT.blur;$('#oEye').checked=OPT.eye;
+$('#oBlur').checked=OPT.blur;$('#oEye').checked=OPT.eye;$('#oAwk').checked=OPT.awk;
 $('#oBlur').addEventListener('change',e=>{OPT.blur=e.target.checked;saveOpt();if(P.length){score();render()}});
+async function faceToggle(){
+  if(needFace()&&P.length&&!busy&&!refBusy){busy=true;const S=$('#sum');
+    try{S.textContent='얼굴 확인 준비 중';await faceModel();const t=document.createTextNode('');S.textContent='';S.appendChild(t);await faceScanAll(t)}catch(_){$('#frefMsg').textContent='얼굴 인식을 불러오지 못했어요.'}
+    busy=false}
+  if(P.length){score();render()}
+}
+$('#oAwk').addEventListener('change',e=>{OPT.awk=e.target.checked;saveOpt();faceToggle()});
 $('#oEye').addEventListener('change',async e=>{OPT.eye=e.target.checked;saveOpt();
   if(OPT.eye&&P.length&&!busy&&!refBusy){busy=true;const S=$('#sum');
     try{S.textContent='눈 감은 컷 확인 준비 중';await faceModel();const t=document.createTextNode('');S.textContent='';S.appendChild(t);await faceScanAll(t)}catch(_){$('#frefMsg').textContent='얼굴 인식을 불러오지 못했어요.'}
@@ -994,8 +1017,7 @@ $('#vprev').onclick=()=>{if(vi>0){vi--;showV()}};
 $('#vnext').onclick=()=>{if(vi<view.length-1){vi++;showV()}};
 $('#vkeep').onclick=()=>setKeep(true);$('#vout').onclick=()=>setKeep(false);$('#vclose').onclick=closeV;
 document.addEventListener('keydown',e=>{if($('#vw').hidden)return;if(e.key==='Escape')closeV();else if(e.key==='ArrowLeft')$('#vprev').click();else if(e.key==='ArrowRight')$('#vnext').click()});
-let tx=null;$('#stage').addEventListener('touchstart',e=>{tx=e.touches[0].clientX},{passive:true});
-$('#stage').addEventListener('touchend',e=>{if(tx==null)return;const dx=e.changedTouches[0].clientX-tx;tx=null;if(dx>50)$('#vprev').click();else if(dx<-50)$('#vnext').click()});
+const VZ=makeZoom($('#stage'),$('#vimg'),{start(){},move(){},end(dx,dy){if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)){if(dx>0)$('#vprev').click();else $('#vnext').click()}},cancel(){}});
 $('#copy').onclick=async()=>{const t=lists().pick.map(p=>p.name).join('\n');const ta=$('#names');ta.value=t;ta.hidden=false;
   try{await navigator.clipboard.writeText(t);$('#copy').textContent='복사했어요'}catch(e){ta.select();$('#copy').textContent='아래 목록을 복사해요'}
   setTimeout(()=>{$('#copy').textContent='파일명 복사'},2000)};
@@ -1089,13 +1111,42 @@ function swAct(v,dir){
   if(c&&!matchMedia('(prefers-reduced-motion: reduce)').matches){SW.anim=true;c.style.transition='transform .26s ease-in,opacity .26s';const dx=(dir||0)*innerWidth*1.3;
     c.style.transform=dir?`translate(${dx}px,40px) rotate(${dir*24}deg)`:'translateY(-120%)';c.style.opacity='.2';setTimeout(go,240)}else go();
 }
-function swDrag(c){
-  let x0=null,y0=0,dx=0,dy=0;const st=c.querySelectorAll('.st');
-  c.addEventListener('pointerdown',e=>{x0=e.clientX;y0=e.clientY;dx=dy=0;c.setPointerCapture(e.pointerId);c.style.transition='none'});
-  c.addEventListener('pointermove',e=>{if(x0==null)return;dx=e.clientX-x0;dy=e.clientY-y0;c.style.transform=`translate(${dx}px,${dy*.25}px) rotate(${dx/18}deg)`;st[0].style.opacity=clamp(dx/90);st[1].style.opacity=clamp(-dx/90)});
-  const up=()=>{if(x0==null)return;x0=null;if(dx>90)swAct(true,1);else if(dx<-90)swAct(false,-1);else{c.style.transition='transform .2s';c.style.transform='';st[0].style.opacity=st[1].style.opacity=0}};
-  c.addEventListener('pointerup',up);c.addEventListener('pointercancel',up);
+/* 핀치·더블탭 확대 + 확대 중 드래그 이동. 확대 안 했을 땐 한 손가락 드래그를 h로 넘겨줘요. */
+function makeZoom(host,im,h){
+  const PT=new Map();let s=1,x=0,y=0,pin=null,pan=null,one=null,tapT=0,tapX=0,tapY=0,mv=0;
+  const apply=(anim)=>{im.style.transition=anim?'transform .22s':'none';im.style.transform=`translate(${x}px,${y}px) scale(${s})`};
+  const fixPan=()=>{const r=host.getBoundingClientRect(),mx=r.width*(s-1)/2,my=r.height*(s-1)/2;x=clamp(x,-mx,mx);y=clamp(y,-my,my)};
+  const about=(ns,cx,cy)=>{const r=host.getBoundingClientRect(),px=cx-(r.left+r.width/2),py=cy-(r.top+r.height/2);x=px-(px-x)*(ns/s);y=py-(py-y)*(ns/s);s=ns;fixPan()};
+  const api={get zoomed(){return s>1.02},reset(){s=1;x=y=0;apply(false)},toggle(cx,cy){const r=host.getBoundingClientRect();if(s>1.02){s=1;x=y=0}else about(2.6,cx==null?r.left+r.width/2:cx,cy==null?r.top+r.height/2:cy);apply(true)}};
+  host.addEventListener('pointerdown',e=>{PT.set(e.pointerId,{x:e.clientX,y:e.clientY});host.setPointerCapture(e.pointerId);mv=0;
+    if(PT.size===2){const [a,b]=[...PT.values()];pin={d:Math.hypot(a.x-b.x,a.y-b.y)||1,s,cx:(a.x+b.x)/2,cy:(a.y+b.y)/2};if(one){h.cancel();one=null}pan=null}
+    else if(PT.size===1){if(s>1.02)pan={x0:e.clientX,y0:e.clientY,x,y};else{one={x0:e.clientX,y0:e.clientY};h.start()}}});
+  host.addEventListener('pointermove',e=>{const p=PT.get(e.pointerId);if(!p)return;p.x=e.clientX;p.y=e.clientY;
+    if(PT.size>=2&&pin){const [a,b]=[...PT.values()],d=Math.hypot(a.x-b.x,a.y-b.y)||1,ns=clamp(s*d/pin.d,1,6),cx=(a.x+b.x)/2,cy=(a.y+b.y)/2;
+      const r=host.getBoundingClientRect(),ox=r.left+r.width/2,oy=r.top+r.height/2;
+      x=(cx-ox)-((pin.cx-ox)-x)*(ns/s);y=(cy-oy)-((pin.cy-oy)-y)*(ns/s);s=ns;fixPan();apply(false);pin.d=d;pin.cx=cx;pin.cy=cy;return}
+    mv=Math.max(mv,Math.hypot(e.clientX-(pan?pan.x0:one?one.x0:e.clientX),e.clientY-(pan?pan.y0:one?one.y0:e.clientY)));
+    if(pan){x=pan.x+(e.clientX-pan.x0);y=pan.y+(e.clientY-pan.y0);fixPan();apply(false)}
+    else if(one)h.move(e.clientX-one.x0,e.clientY-one.y0)});
+  const up=e=>{if(!PT.has(e.pointerId))return;const p=PT.get(e.pointerId);PT.delete(e.pointerId);
+    if(pin&&PT.size<2){pin=null;if(s<1.05){s=1;x=y=0;apply(true)}return}
+    if(PT.size===0){
+      if(mv<10){const now=Date.now();if(now-tapT<330&&Math.hypot(e.clientX-tapX,e.clientY-tapY)<40){tapT=0;if(one){h.cancel();one=null}pan=null;api.toggle(e.clientX,e.clientY);return}tapT=now;tapX=e.clientX;tapY=e.clientY}
+      if(one){const dx=e.clientX-one.x0,dy=e.clientY-one.y0;one=null;if(mv<10)h.cancel();else h.end(dx,dy)}
+      pan=null}};
+  host.addEventListener('pointerup',up);host.addEventListener('pointercancel',up);
+  return api;
 }
+function swDrag(c){
+  const st=c.querySelectorAll('.st'),im=c.querySelector('img');
+  SW.z=makeZoom(c,im,{
+    start(){c.style.transition='none'},
+    move(dx,dy){c.style.transform=`translate(${dx}px,${dy*.25}px) rotate(${dx/18}deg)`;st[0].style.opacity=clamp(dx/90);st[1].style.opacity=clamp(-dx/90)},
+    end(dx){if(dx>90)swAct(true,1);else if(dx<-90)swAct(false,-1);else this.cancel()},
+    cancel(){c.style.transition='transform .2s';c.style.transform='';st[0].style.opacity=st[1].style.opacity=0}
+  });
+}
+$('#swZoom').onclick=()=>{if(SW&&SW.z)SW.z.toggle()};
 $('#swGo').onclick=swOpen;$('#swClose').onclick=swClose;
 $('#swYes').onclick=()=>swAct(true,1);$('#swNo').onclick=()=>swAct(false,-1);$('#swSkip').onclick=()=>swAct(undefined,0);
 $('#swUndo').onclick=()=>{if(!SW||!SW.hist.length||SW.anim)return;const [p,k]=SW.hist.pop();p.keep=k;SW.i=SW.list.indexOf(p);swDraw()};
