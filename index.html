@@ -87,15 +87,16 @@ button:disabled{opacity:.45;cursor:default}
 .ref img{width:100%;height:100%;object-fit:cover;border-radius:8px;display:block}
 .ref button{all:unset;cursor:pointer;position:absolute;top:-6px;right:-6px;width:24px;height:24px;border-radius:50%;background:var(--ink);color:var(--bg);font:700 14px/24px sans-serif;text-align:center}
 .ref button:focus-visible{outline:3px solid var(--yel)}
+.taste .note{font-size:13px}
 .taste .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .taste input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
 .seg{display:inline-flex;align-items:center;gap:6px;color:var(--mute);font-size:14px}
 .seg select{font:600 14px "Gothic A1",sans-serif;min-height:36px;border-radius:8px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);padding:0 8px}
 .ph .ts{display:block;font-size:12px;font-weight:800;color:var(--red);margin-top:3px}
 .vw .chips span.t{background:#ffcc3333;border:1px solid var(--yel)}
-.vw .like{display:flex;gap:10px;align-items:center;font-size:14px;color:#c9c9c2}
+.vw .like{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;font-size:14px;color:#c9c9c2}
 .vw .like img{width:44px;height:44px;object-fit:cover;border-radius:6px}
-@media(max-width:600px){.grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.ph{padding:4px 4px 6px}.ph .nm{display:none}.ph .bd{top:8px;left:8px;font-size:11px;padding:4px 5px}.ph .tg{font-size:11px}}
+@media(max-width:600px){.grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.ph{padding:4px 4px 6px}.ph .nm{display:none}.ph .bd{top:8px;left:8px;font-size:11px;padding:4px 5px}.ph .tg{font-size:11px}.ph .ts{font-size:10.5px;line-height:1.3}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body>
 <main class="band">
@@ -104,11 +105,21 @@ button:disabled{opacity:.45;cursor:default}
 
   <section class="taste" id="taste" aria-labelledby="tasteH">
     <div class="hd"><h2 id="tasteH">내 추구미<em id="refN"></em></h2></div>
-    <p id="tasteTxt">추구미 사진이나 내가 잘 나온 사진을 3~10장 넣어두면, 그 색감·밝기·분위기·구도에 가까운 사진을 위로 올려줘요. 이 폰 브라우저에만 저장되고 어디에도 안 올라가요.</p>
+    <p id="tasteTxt">따라 하고 싶은 느낌의 사진을 3~10장 넣어두면, 그 색감·밝기·분위기·구도에 가까운 사진을 위로 올려줘요. 이 폰 브라우저에만 저장되고 어디에도 안 올라가요.</p>
     <div class="vibe" id="vibe"></div>
     <div class="refs" id="refs"></div>
     <div class="row"><label class="btn pri" id="refL">추구미 사진 넣기<input id="refFile" type="file" accept="image/*" multiple></label><button id="refClr" hidden>전부 지우기</button></div>
     <p class="msg" id="refMsg"></p>
+  </section>
+
+  <section class="taste" id="face" aria-labelledby="faceH">
+    <div class="hd"><h2 id="faceH">내 얼굴 잘 나온 사진<em id="frefN"></em></h2></div>
+    <p>내가 마음에 들게 나온 사진을 3~10장 넣어두면, 얼굴 크기·위치·각도·밝기·표정이 비슷하게 나온 사진을 골라줘요. 눈 감은 컷은 점수가 크게 깎여요. 얼굴 인식도 폰 안에서만 돌아가요.</p>
+    <div class="vibe" id="fvibe"></div>
+    <div class="refs" id="frefs"></div>
+    <div class="row"><label class="btn pri" id="frefL">얼굴 사진 넣기<input id="frefFile" type="file" accept="image/*" multiple></label><button id="frefClr" hidden>전부 지우기</button></div>
+    <p class="note" id="fNote">처음 한 번은 얼굴 인식 파일(약 19MB)을 받아요. 와이파이에서 해두면 그다음부터는 빨라요.</p>
+    <p class="msg" id="frefMsg"></p>
   </section>
 
   <section class="strip" id="strip">
@@ -127,7 +138,7 @@ button:disabled{opacity:.45;cursor:default}
       <p class="msg" id="aiMsg"></p>
     </div>
     <nav class="tabs" id="tabs" aria-label="분류"></nav>
-    <div class="bar"><span id="sum"></span><span class="row" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><label class="seg" id="twL" hidden>취향 반영<select id="tw"><option value="0">안 함</option><option value="0.4">보통</option><option value="0.7">많이</option></select></label><button id="copy" hidden>파일명 복사</button><button id="reset">새로 고르기</button></span></div>
+    <div class="bar"><span id="sum"></span><span class="row" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><label class="seg" id="tsL" hidden>정렬<select id="tsort"><option value="my">합친 점수</option><option value="vibe">추구미</option><option value="face">얼굴</option></select></label><label class="seg" id="twL" hidden>취향 반영<select id="tw"><option value="0">안 함</option><option value="0.4">보통</option><option value="0.7">많이</option></select></label><button id="copy" hidden>파일명 복사</button><button id="reset">새로 고르기</button></span></div>
     <div id="sheet"></div>
     <textarea class="names" id="names" readonly hidden aria-label="파일명 목록"></textarea>
   </section>
@@ -214,9 +225,82 @@ function vibeWords(){
   return w.filter(Boolean);
 }
 
+/* ---- 내 얼굴 잘 나온 사진: MediaPipe 얼굴 인식 (폰 안에서만) ---- */
+const FK='geonjim.faces.v1';
+let FREFS=[];try{FREFS=JSON.parse(localStorage.getItem(FK)||'[]').filter(r=>r&&r.f&&r.f.v===1&&r.th)}catch(e){FREFS=[]}
+function saveFrefs(){try{localStorage.setItem(FK,JSON.stringify(FREFS));return true}catch(e){return false}}
+let FL=null,FLp=null,fcv=null;
+function faceModel(){
+  if(FL)return Promise.resolve(FL);
+  if(!FLp)FLp=(async()=>{
+    const base=new URL('vendor/mediapipe/',location.href).href;
+    const {FilesetResolver,FaceLandmarker}=await import(base+'vision_bundle.mjs');
+    const fs=await FilesetResolver.forVisionTasks(base+'wasm');
+    const mk=delegate=>FaceLandmarker.createFromOptions(fs,{baseOptions:{modelAssetPath:base+'face_landmarker.task',delegate},runningMode:'IMAGE',numFaces:5,outputFaceBlendshapes:true,minFaceDetectionConfidence:.45});
+    try{FL=await mk('GPU')}catch(e){FL=await mk('CPU')}
+    return FL;
+  })().catch(e=>{FLp=null;throw e});
+  return FLp;
+}
+function faceFeat(w,h){
+  let r=FL.detect(cv);
+  if(!r||!r.faceLandmarks||!r.faceLandmarks.length){
+    // 얼굴이 작을 때: 확대한 조각에서 한 번 더 찾기
+    const c2=fcv||(fcv=document.createElement('canvas')),k=.55;c2.width=Math.round(w*k/k);c2.height=Math.round(h*k/k);
+    const x2=c2.getContext('2d');r=null;
+    for(const [ox,oy] of [[.225,.225],[0,0],[.45,0],[0,.45],[.45,.45]]){
+      x2.drawImage(cv,ox*w,oy*h,k*w,k*h,0,0,c2.width,c2.height);
+      const q=FL.detect(c2);
+      if(q&&q.faceLandmarks&&q.faceLandmarks.length){q.faceLandmarks=q.faceLandmarks.map(L=>L.map(p=>({x:ox+p.x*k,y:oy+p.y*k,z:p.z})));r=q;break}
+    }
+    if(!r)return{v:1,n:0};
+  }
+  let best=null,bi=0;
+  r.faceLandmarks.forEach((L,i)=>{let x0=1,x1=0,y0=1,y1=0;for(const q of L){if(q.x<x0)x0=q.x;if(q.x>x1)x1=q.x;if(q.y<y0)y0=q.y;if(q.y>y1)y1=q.y}
+    const a=(x1-x0)*(y1-y0);if(!best||a>best.a){best={a,x0,x1,y0,y1};bi=i}});
+  const L=r.faceLandmarks[bi],bs={};((r.faceBlendshapes[bi]||{}).categories||[]).forEach(c=>bs[c.categoryName]=c.score);
+  const eR=L[33],eL=L[263],no=L[1],ed=Math.hypot((eL.x-eR.x)*w,(eL.y-eR.y)*h)||1;
+  const roll=Math.atan2((eL.y-eR.y)*h,(eL.x-eR.x)*w)*180/Math.PI;
+  const yaw=((no.x-(eL.x+eR.x)/2)*w)/ed;
+  const X0=clamp(best.x0)*w|0,X1=clamp(best.x1)*w|0,Y0=clamp(best.y0)*h|0,Y1=clamp(best.y1)*h|0;
+  let ly=0,lw=0,c=0;
+  if(X1>X0&&Y1>Y0){const d=cx.getImageData(X0,Y0,X1-X0,Y1-Y0).data;for(let j=0;j<d.length;j+=16){ly+=.299*d[j]+.587*d[j+1]+.114*d[j+2];lw+=(d[j]-d[j+2])/255;c++}}
+  return{v:1,n:r.faceLandmarks.length,size:r3(Math.sqrt(best.a)),cx:r3((best.x0+best.x1)/2),cy:r3((best.y0+best.y1)/2),roll:r3(roll),yaw:r3(yaw),
+    smile:r3(((bs.mouthSmileLeft||0)+(bs.mouthSmileRight||0))/2),blink:r3(Math.max(bs.eyeBlinkLeft||0,bs.eyeBlinkRight||0)),jaw:r3(bs.jawOpen||0),
+    lum:r3(c?ly/c/255:.5),warm:r3(c?lw/c:0)};
+}
+async function faceOf(file){
+  const {im,url}=await loadImg(file);
+  try{const [w,h]=fit(im,768);return faceFeat(w,h)}finally{URL.revokeObjectURL(url)}
+}
+function fsim(A,B){
+  const size=near(A.size,B.size,.09),pos=.5*near(A.cx,B.cx,.2)+.5*near(A.cy,B.cy,.15),angle=.4*near(A.roll,B.roll,10)+.6*near(A.yaw,B.yaw,.18);
+  const expr=.7*near(A.smile,B.smile,.3)+.3*near(A.jaw,B.jaw,.25),light=.7*near(A.lum,B.lum,.12)+.3*near(A.warm,B.warm,.08);
+  return{s:.2*size+.15*pos+.2*angle+.25*expr+.2*light,size,pos,angle,expr,light};
+}
+function faceScore(f){
+  if(!FREFS.length||!f||!f.n)return null;
+  const all=FREFS.map(r=>({r,...fsim(f,r.f)})).sort((a,b)=>b.s-a.s),top=all.slice(0,3);
+  const t=.5*all[0].s+.5*top.reduce((p,q)=>p+q.s,0)/top.length,b=all[0],why=[];
+  if(b.size>=.75)why.push('얼굴 크기');if(b.angle>=.75)why.push('각도');if(b.expr>=.75)why.push('표정');if(b.light>=.75)why.push('얼굴 밝기');
+  const closed=f.blink>.55;
+  return{score:Math.round(100*clamp((t-.35)/.55)*(closed?.35:1)),best:b.r,why,closed};
+}
+function faceWords(){
+  if(!FREFS.length)return[];
+  const m=k=>FREFS.reduce((p,r)=>p+r.f[k],0)/FREFS.length,w=[];
+  const size=m('size'),yaw=Math.abs(m('yaw')),smile=m('smile'),roll=Math.abs(m('roll'));
+  w.push(size>.33?'얼굴 클로즈업':size<.13?'멀리서 전신':'상반신 정도');
+  w.push(yaw>.12?'살짝 옆모습':'정면');
+  w.push(smile>.5?'활짝 웃는 표정':smile<.15?'무표정·시크':'살짝 미소');
+  if(roll>8)w.push('고개 살짝 기울임');
+  return w;
+}
+
 async function analyze(file){
   const {im,url}=await loadImg(file);
   try{
+    let ff;if(FREFS.length&&FL){try{const [fw,fh]=fit(im,768);ff=faceFeat(fw,fh)}catch(e){}}
     const [w,h]=fit(im,512),d=cx.getImageData(0,0,w,h).data,n=w*h,g=new Float32Array(n);
     let s=0,s2=0,hi=0,lo=0,a=0,a2=0,b=0,b2=0;
     for(let i=0,j=0;i<n;i++,j+=4){const r=d[j],G=d[j+1],B=d[j+2],y=.299*r+.587*G+.114*B;g[i]=y;s+=y;s2+=y*y;if(y>=250)hi++;if(y<=6)lo++;const rg=r-G,yb=.5*(r+G)-B;a+=rg;a2+=rg*rg;b+=yb;b2+=yb*yb}
@@ -231,14 +315,15 @@ async function analyze(file){
     for(let y=0;y<8;y++)for(let x=0;x<8;x++){const p=(y*9+x)*4,q=p+4;hash.push(t[p]*.3+t[p+1]*.59+t[p+2]*.11>t[q]*.3+t[q+1]*.59+t[q+2]*.11?1:0)}
     for(let k=0;k<t.length;k+=4){R+=t[k];Gs+=t[k+1];Bs+=t[k+2]}
     fit(im,440);const tb=await toBlob(.8);
-    return{tf,mean,contrast,colorful,hi:hi/n,lo:lo/n,sharp,hash,avg:[R/72,Gs/72,Bs/72],thumb:URL.createObjectURL(tb)};
+    return{tf,ff,mean,contrast,colorful,hi:hi/n,lo:lo/n,sharp,hash,avg:[R/72,Gs/72,Bs/72],thumb:URL.createObjectURL(tb)};
   }finally{URL.revokeObjectURL(url)}
 }
 
 async function addFiles(list){
   const files=[...list].filter(f=>/^image\//.test(f.type)||/\.(jpe?g|png|webp|heic|heif|gif)$/i.test(f.name));
-  if(!files.length||busy)return;
+  if(!files.length||busy||refBusy)return;
   busy=true;$('#prog').hidden=false;$('#pickL').hidden=true;
+  if(FREFS.length&&!FL){$('#dt').textContent='얼굴 인식 준비 중';try{await faceModel()}catch(e){$('#frefMsg').textContent='얼굴 인식을 못 불러와서 이번엔 추구미 점수만 볼게요.'}}
   let done=0;
   for(const f of files){
     $('#dt').textContent=`분석 중 ${done+1} / ${files.length}`;$('#ds').textContent=f.name;
@@ -263,8 +348,11 @@ function score(){
     p.local=100*(.45*p.ps+.3*expo+.15*Math.min(1,p.contrast/60)+.1*Math.min(1,p.colorful/55));
     p.editL=100*(.4*Math.min(1,p.ps*1.5)+.35*(1-Math.min(1,p.hi*8))+.15*(1-Math.min(1,p.lo*3))+.1*(p.contrast<45?1:.6));
     p.base=p.ai?.65*p.ai.vibe*10+.35*p.local:p.local;
-    p.taste=taste(p.tf);
-    p.final=p.taste&&TW?(1-TW)*p.base+TW*p.taste.score:p.base;
+    p.taste=taste(p.tf);p.face=faceScore(p.ff);
+    const ms=[p.taste&&p.taste.score,p.face&&p.face.score].filter(v=>v!=null);
+    p.my=ms.length?ms.reduce((a,b)=>a+b,0)/ms.length:null;
+    if(p.face&&p.face.closed&&p.taste)p.my=Math.min(p.my,p.face.score);
+    p.final=p.my!=null&&TW?(1-TW)*p.base+TW*p.my:p.base;
     p.edit=p.ai?.6*p.ai.edit*10+.4*p.editL:p.editL;
     p.reasons=[];
     if(p.blur)p.reasons.push('흔들림 의심');
@@ -288,13 +376,18 @@ function score(){
   cand.forEach((p,i)=>p.pick=i<k||!!(p.ai&&p.ai.vibe>=8));
   for(const p of ok){if(p.keep===true)p.pick=true;if(p.keep===false)p.pick=false}
 }
+const hasMy=()=>REFS.length>0||FREFS.length>0;
+let TS='my';
+function sk(){return TS==='vibe'&&REFS.length?'vibe':TS==='face'&&FREFS.length?'face':!FREFS.length?'vibe':!REFS.length?'face':'my'}
+function sv(p){const k=sk();return k==='vibe'?(p.taste?p.taste.score:-1):k==='face'?(p.face?p.face.score:-1):p.my}
+function myLine(p){const a=[];if(p.taste)a.push('추구미 '+p.taste.score);if(p.face)a.push('얼굴 '+p.face.score);else if(FREFS.length&&p.ff&&!p.ff.n)a.push('얼굴 없음');return a.join(' · ')}
 const isOut=p=>p.keep===false||(p.rej&&p.keep!==true);
 
 function lists(){
   const ok=P.filter(p=>!p.err);
   return{
     pick:ok.filter(p=>p.pick).sort((a,b)=>b.final-a.final),
-    taste:REFS.length?ok.filter(p=>!isOut(p)&&!p.dup&&p.taste).sort((a,b)=>b.taste.score-a.taste.score):[],
+    taste:hasMy()?ok.filter(p=>!isOut(p)&&!p.dup&&p.my!=null).sort((a,b)=>sv(b)-sv(a)):[],
     edit:ok.filter(p=>!isOut(p)&&!p.dup).sort((a,b)=>b.edit-a.edit),
     dup:(P.groups||[]).flat(),
     rej:ok.filter(isOut),
@@ -305,23 +398,23 @@ function lists(){
 function card(p,mode,i){
   let bd='';
   if(mode==='pick')bd=`<span class="bd r">${i+1}위</span>`;
-  else if(mode==='taste')bd=`<span class="bd y">취향 ${p.taste.score}</span>`;
+  else if(mode==='taste'){const k=sk();const v=sv(p);bd=`<span class="bd y">${k==='face'&&v<0?'얼굴 없음':`${k==='vibe'?'추구미':k==='face'?'얼굴':'취향'} ${Math.round(v)}`}</span>`}
   else if(mode==='edit')bd=`<span class="bd y">보정 ${Math.round(p.edit)}</span>`;
   else if(mode==='rej')bd=`<span class="bd">${esc(p.keep===false?'직접 뺌':p.reasons[0]||'')}</span>`;
   else if(mode==='dup')bd=p.dup?'<span class="bd">비슷함</span>':'<span class="bd r">이게 제일 나음</span>';
   const mark=p.pick?CIRCLE:isOut(p)?CROSS:'';
   const tag=p.ai&&p.ai.tag?`<span class="tg">${esc(p.ai.tag)}</span>`:'';
-  const ts=p.taste&&mode!=='taste'?`<span class="ts">취향 ${p.taste.score}</span>`:'';
+  const ml=myLine(p),ts=ml?`<span class="ts">${esc(ml)}${p.face&&p.face.closed?' · 눈 감음?':''}</span>`:'';
   return`<button class="ph${isOut(p)?' out':''}" data-i="${p.i}" aria-label="${esc(p.name)}"><img src="${p.thumb}" alt="" loading="lazy">${mark}${bd}${tag}${ts}<span class="nm">${esc(p.name)}</span></button>`;
 }
 
 function render(){
   const L=lists();
-  if(tab==='taste'&&!REFS.length)tab='pick';
-  $('#tabs').innerHTML=TABS.filter(([k])=>k!=='taste'||REFS.length).map(([k,l])=>`<button aria-pressed="${k===tab}" data-t="${k}">${l} <em>${k==='dup'?(P.groups||[]).length+'묶음':L[k].length}</em></button>`).join('');
+  if(tab==='taste'&&!hasMy())tab='pick';
+  $('#tabs').innerHTML=TABS.filter(([k])=>k!=='taste'||hasMy()).map(([k,l])=>`<button aria-pressed="${k===tab}" data-t="${k}">${l} <em>${k==='dup'?(P.groups||[]).length+'묶음':L[k].length}</em></button>`).join('');
   const bad=P.filter(p=>p.err).length;
   $('#sum').textContent=`${L.all.length}장 중 ${L.pick.length}장 추천`+(P.some(p=>p.ai)?` · AI 판정 ${P.filter(p=>p.ai).length}장`:'')+(bad?` · 못 연 사진 ${bad}장 (HEIC는 사파리에서 열어줘요)`:'');
-  const hint={pick:'빨간 동그라미가 건질 사진이에요. 순위는 선명도, 노출, 색감'+(REFS.length&&TW?'에 내 추구미와 닮은 정도':'')+(P.some(p=>p.ai)?', AI 느좋 점수':'')+'를 더해 정해요.',taste:'내 추구미 사진과 색감, 밝기, 분위기, 구도가 닮은 순서예요. 흔들리거나 비슷한 컷은 빠져 있어요.',edit:'보정했을 때 살아날 여지가 큰 순서예요. 하이라이트가 안 날아가고 선명한 사진이 위로 와요.',dup:'연사나 비슷한 구도끼리 묶었어요. 묶음마다 첫 번째만 추천에 들어가요.',rej:'흔들리거나 노출이 망가진 사진이에요. 아까운 건 눌러서 킵하면 돼요.',all:'넣은 순서 그대로예요.'}[tab];
+  const hint={pick:'빨간 동그라미가 건질 사진이에요. 순위는 선명도, 노출, 색감'+(hasMy()&&TW?'에 내 취향 점수':'')+(P.some(p=>p.ai)?', AI 느좋 점수':'')+'를 더해 정해요.',taste:(REFS.length&&FREFS.length?'추구미 점수(색감·밝기·분위기·구도)와 얼굴 점수(크기·각도·표정·얼굴 밝기)를 합친 순서예요. 위 정렬에서 하나만 골라 볼 수도 있어요.':REFS.length?'내 추구미 사진과 색감, 밝기, 분위기, 구도가 닮은 순서예요.':'내 얼굴이 잘 나온 사진과 얼굴 크기, 각도, 표정, 밝기가 닮은 순서예요. 얼굴을 못 찾은 사진은 빠져요.')+' 흔들리거나 비슷한 컷은 빠져 있어요.',edit:'보정했을 때 살아날 여지가 큰 순서예요. 하이라이트가 안 날아가고 선명한 사진이 위로 와요.',dup:'연사나 비슷한 구도끼리 묶었어요. 묶음마다 첫 번째만 추천에 들어가요.',rej:'흔들리거나 노출이 망가진 사진이에요. 아까운 건 눌러서 킵하면 돼요.',all:'넣은 순서 그대로예요.'}[tab];
   let html=`<p class="lead" style="font-size:14px">${hint}</p>`;
   view=tab==='dup'?L.dup:L[tab];
   if(!view.length)html+=`<p class="empty">${tab==='dup'?'비슷한 사진 묶음이 없어요.':'여기엔 사진이 없어요.'}</p>`;
@@ -329,7 +422,8 @@ function render(){
   else html+=`<div class="grid">${view.map((p,i)=>card(p,tab,i)).join('')}</div>`;
   $('#sheet').innerHTML=html;
   $('#copy').hidden=tab!=='pick'||!L.pick.length;
-  $('#twL').hidden=!REFS.length;$('#tw').value=String(TW);
+  $('#twL').hidden=!hasMy();$('#tw').value=String(TW);
+  $('#tsL').hidden=!(tab==='taste'&&REFS.length&&FREFS.length);$('#tsort').value=TS;
   $('#names').hidden=true;
 }
 
@@ -386,13 +480,18 @@ function showV(){
   const ch=[];
   if(p.pick)ch.push(['추천','r']);
   ch.push([`종합 ${Math.round(p.final)}`,'']);ch.push([`보정각 ${Math.round(p.edit)}`,'y']);
-  if(p.taste)ch.push([`내 취향 ${p.taste.score}`,'t']);
+  if(p.taste)ch.push([`추구미 ${p.taste.score}`,'t']);
+  if(p.face)ch.push([`얼굴 ${p.face.score}`,'t']);else if(FREFS.length&&p.ff&&!p.ff.n)ch.push(['얼굴 못 찾음','']);
+  if(p.face&&p.face.closed)ch.push(['눈 감은 것 같음','r']);
   if(p.ai)ch.push([`느좋 ${p.ai.vibe}/10`,'']);
   if(p.ai&&p.ai.tag)ch.push([p.ai.tag,'']);
   if(p.dup)ch.push(['비슷한 컷 중 덜 나음','']);
   for(const r of p.reasons)ch.push([r,'r']);
   $('#vchips').innerHTML=ch.map(([t,c])=>`<span class="${c}">${esc(t)}</span>`).join('');
-  const lk=$('#vlike');if(p.taste){lk.hidden=false;lk.innerHTML=`<img src="${p.taste.best.th}" alt=""><span>제일 닮은 추구미${p.taste.why.length?` · 닮은 점: ${esc(p.taste.why.join(', '))}`:''}</span>`}else lk.hidden=true;
+  const lk=$('#vlike'),lh=[];
+  if(p.taste)lh.push(`<img src="${p.taste.best.th}" alt=""><span>닮은 추구미${p.taste.why.length?`: ${esc(p.taste.why.join(', '))}`:''}</span>`);
+  if(p.face)lh.push(`<img src="${p.face.best.th}" alt=""><span>닮은 얼굴 컷${p.face.why.length?`: ${esc(p.face.why.join(', '))}`:''}</span>`);
+  lk.hidden=!lh.length;lk.innerHTML=lh.join('');
   $('#vtip').textContent=p.ai&&p.ai.tip?'보정 팁: '+p.ai.tip:p.ai||!sample?'':'AI 판정을 받으면 보정 팁이 여기 나와요.';
   $('#vkeep').setAttribute('aria-pressed',p.keep===true);$('#vout').setAttribute('aria-pressed',p.keep===false);
   $('#vprev').disabled=vi===0;$('#vnext').disabled=vi>=view.length-1;
@@ -413,6 +512,7 @@ let refBusy=false;
 async function addRefs(list){
   const files=[...list].filter(f=>/^image\//.test(f.type)||/\.(jpe?g|png|webp|heic|heif|gif)$/i.test(f.name));
   if(!files.length||refBusy)return;
+  if(busy){$('#refMsg').textContent='사진 분석이 끝난 뒤에 넣어줘요.';return}
   refBusy=true;$('#refMsg').textContent='';const L=$('#refL').firstChild;let bad=0,full=false;
   for(const [k,f] of files.entries()){
     if(REFS.length>=MAXREF){full=true;break}
@@ -434,7 +534,56 @@ $('#refFile').addEventListener('change',e=>{addRefs(e.target.files);e.target.val
 $('#refs').addEventListener('click',e=>{const b=e.target.closest('button[data-id]');if(!b)return;REFS=REFS.filter(r=>r.id!==b.dataset.id);saveRefs();retaste()});
 $('#refClr').onclick=()=>{if(!confirm('추구미 사진을 전부 지울까요?'))return;REFS=[];saveRefs();retaste()};
 $('#tw').addEventListener('change',e=>{TW=+e.target.value;try{localStorage.setItem(WK,String(TW))}catch(_){}score();render()});
+$('#tsort').addEventListener('change',e=>{TS=e.target.value;render()});
 renderRefs();
+
+function renderFrefs(){
+  $('#frefN').textContent=FREFS.length?`${FREFS.length}장`:'';
+  $('#frefs').innerHTML=FREFS.map(r=>`<div class="ref"><img src="${r.th}" alt="얼굴 잘 나온 사진"><button data-id="${esc(r.id)}" aria-label="이 사진 빼기">×</button></div>`).join('');
+  $('#fvibe').innerHTML=faceWords().map(w=>`<span>${esc(w)}</span>`).join('');
+  $('#frefClr').hidden=!FREFS.length;
+  $('#fNote').hidden=!!FL;
+  $('#frefL').firstChild.textContent=FREFS.length?'얼굴 사진 더 넣기':'얼굴 사진 넣기';
+}
+function refaces(){renderFrefs();if(P.length){score();render()}}
+async function faceScanAll(L){
+  const todo=P.filter(p=>!p.err&&p.ff===undefined);
+  for(const [k,p] of todo.entries()){
+    L.textContent=`찍은 사진 얼굴 보는 중 ${k+1} / ${todo.length}`;
+    try{p.ff=await faceOf(p.file)}catch(e){p.ff=null}
+    if(k%4===3)await new Promise(r=>setTimeout(r,0));
+  }
+}
+async function addFrefs(list){
+  const files=[...list].filter(f=>/^image\//.test(f.type)||/\.(jpe?g|png|webp|heic|heif|gif)$/i.test(f.name));
+  if(!files.length||refBusy)return;
+  if(busy){$('#frefMsg').textContent='사진 분석이 끝난 뒤에 넣어줘요.';return}
+  refBusy=true;$('#frefMsg').textContent='';const L=$('#frefL').firstChild;let bad=0,none=0,full=false;
+  L.textContent='얼굴 인식 준비 중…';
+  try{await faceModel()}catch(e){refBusy=false;renderFrefs();$('#frefMsg').textContent='얼굴 인식을 불러오지 못했어요. 인터넷 연결을 확인하고 다시 넣어줘요.';return}
+  for(const [k,f] of files.entries()){
+    if(FREFS.length>=MAXREF){full=true;break}
+    L.textContent=`얼굴 찾는 중 ${k+1} / ${files.length}`;
+    try{
+      const {im,url}=await loadImg(f);
+      try{const [w,h]=fit(im,768),ff=faceFeat(w,h);
+        if(!ff.n){none++;continue}
+        fit(im,140);FREFS.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),th:cv.toDataURL('image/jpeg',.7),f:ff})}
+      finally{URL.revokeObjectURL(url)}
+    }catch(e){bad++}
+  }
+  const ok=saveFrefs();
+  if(P.length)await faceScanAll(L);
+  refBusy=false;
+  const m=[];if(none)m.push(`${none}장은 얼굴을 못 찾아서 뺐어요. 얼굴이 너무 작거나 옆을 많이 보면 못 찾을 수 있어요.`);if(bad)m.push(`${bad}장은 열지 못했어요.`);
+  if(full)m.push(`얼굴 사진은 ${MAXREF}장까지 넣을 수 있어요.`);if(!ok)m.push('폰 저장공간이 부족해서 이번 것만 기억해요.');
+  $('#frefMsg').textContent=m.join(' ');
+  refaces();
+}
+$('#frefFile').addEventListener('change',e=>{addFrefs(e.target.files);e.target.value=''});
+$('#frefs').addEventListener('click',e=>{const b=e.target.closest('button[data-id]');if(!b)return;FREFS=FREFS.filter(r=>r.id!==b.dataset.id);saveFrefs();refaces()});
+$('#frefClr').onclick=()=>{if(!confirm('얼굴 사진을 전부 지울까요?'))return;FREFS=[];saveFrefs();refaces()};
+renderFrefs();
 
 $('#file').addEventListener('change',e=>{addFiles(e.target.files);e.target.value=''});
 const dz=$('#strip');
