@@ -113,6 +113,12 @@ details[open] .chev{transform:rotate(225deg);margin-top:4px}
 .ref button{position:absolute;top:-6px;right:-6px;width:26px;height:26px;min-height:0;padding:0;border-radius:50%;background:var(--ink);color:var(--bg);font:700 15px/1 var(--sans)}
 .pb .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .pb .row .btn{flex:1}
+.rep h3{font:700 14px/1.3 var(--sans);margin:16px 0 6px;color:var(--mute)}
+.rep ul{margin:0;padding-left:18px;font-size:14.5px}.rep li{margin:3px 0}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.tags span{font-size:13.5px;font-weight:700;padding:7px 12px;border-radius:20px;background:var(--sf2);color:var(--ink)}
+.cap{margin:6px 0 0;padding:12px 14px;border-radius:14px;background:var(--sf2);font-size:14.5px;display:flex;gap:10px;align-items:center}
+.cap span{flex:1}.cap button{min-height:34px;padding:0 12px;font-size:13px;border-radius:10px;background:var(--sf)}
 .msg{font-size:13.5px;color:var(--red2);margin:8px 0 0}
 .msg:empty{display:none}
 
@@ -255,6 +261,20 @@ body.has #res{order:2}body.has .prefs{order:3;margin-top:22px}body.has .foot{ord
         <p class="msg" id="frefMsg"></p>
       </div>
     </details>
+    <details class="pref" id="feedD">
+      <summary><span class="pi" aria-hidden="true">📸</span><span class="pt"><h2>내 인스타 피드<em id="feedN"></em></h2><span id="feedSum">평소 올리는 사진 스타일 분석</span></span><span class="peek" id="feedPeek"></span><span class="chev" aria-hidden="true"></span></summary>
+      <div class="pb">
+        <p>인스타 계정을 직접 연결하는 건 앱 심사와 서버가 필요해서 못 해요. 대신 <b>평소 올린 사진 10~30장</b>을 넣어주면 색감, 톤, 구도 습관을 폰 안에서 분석해요. 인스타 앱의 '내 정보 다운로드'로 받은 사진이나, 사진 앱에 있는 올린 사진을 고르면 가장 정확해요. 피드 화면 캡처는 글자와 흰 배경이 섞여서 정확도가 떨어져요.</p>
+        <div class="vibe" id="feedVibe"></div>
+        <div class="refs" id="feedRefs"></div>
+        <div class="row"><label class="btn pri" id="feedL">피드 사진 넣기<input id="feedFile" type="file" accept="image/*" multiple></label><button class="ghost" id="feedSet" hidden>이 피드로 추구미 세트 만들기</button><button class="ghost" id="feedClr" hidden>전부 지우기</button></div>
+        <p class="msg" id="feedMsg"></p>
+      </div>
+    </details>
+    <details class="pref" id="moodD" hidden open>
+      <summary><span class="pi" aria-hidden="true">✨</span><span class="pt"><h2>내 분위기 리포트</h2><span id="moodSum">해시태그와 문구 추천</span></span><span class="chev" aria-hidden="true"></span></summary>
+      <div class="pb" id="moodBody"></div>
+    </details>
   </div>
 
   <section id="res" hidden>
@@ -357,6 +377,8 @@ let SETS=null;
 try{SETS=JSON.parse(localStorage.getItem(SK)||'null')}catch(e){}
 if(!SETS||!Array.isArray(SETS.sets)||!SETS.sets.length){let old=[];try{old=JSON.parse(localStorage.getItem(RK)||'[]')}catch(e){}SETS={cur:'s1',sets:[{id:'s1',name:'기본',refs:Array.isArray(old)?old.filter(okRef):[]}]}}
 SETS.sets.forEach(t=>t.refs=(t.refs||[]).filter(okRef));
+const FDK='geonjim.feed.v1';
+let FEED=[];try{FEED=JSON.parse(localStorage.getItem(FDK)||'[]').filter(okRef)}catch(e){FEED=[]}
 const curSet=()=>SETS.sets.find(t=>t.id===SETS.cur)||SETS.sets[0];
 let REFS=curSet().refs;
 const setRefs=a=>{curSet().refs=a;REFS=a};
@@ -380,6 +402,133 @@ function vibeWords(){
   w.push(con<.17?'부드러운 대비':con>.27?'또렷한 대비':'');
   return w.filter(Boolean);
 }
+
+/* ---- 피드 스타일 / 분위기 리포트 ---- */
+const HUE=['빨강','주황','노랑','연두','초록','청록','하늘','파랑','보라','자주','분홍','장미'];
+const avg=(L,k)=>L.reduce((p,r)=>p+r[k],0)/L.length;
+const avgArr=(L,k)=>L[0][k].map((_,i)=>L.reduce((p,r)=>p+r[k][i],0)/L.length);
+const sd=(L,k)=>{const m=avg(L,k);return Math.sqrt(L.reduce((p,r)=>p+(r[k]-m)**2,0)/L.length)};
+function styleOf(L){
+  if(!L.length)return null;
+  const mean=avg(L,'mean'),con=avg(L,'con'),sat=avg(L,'sat'),warm=avg(L,'warm'),hue=avgArr(L,'hue'),det=avgArr(L,'det');
+  const hs=hue.slice(0,12).map((v,i)=>[v,i]).sort((a,b)=>b[0]-a[0]).filter(x=>x[0]>.06).slice(0,2);
+  const ctr=det[5]+det[6]+det[9]+det[10],lr=(det[0]+det[4]+det[8]+det[12]+det[1]+det[5]+det[9]+det[13])-(det[2]+det[6]+det[10]+det[14]+det[3]+det[7]+det[11]+det[15]);
+  return{mean,con,sat,warm,neutral:hue[12],hs,ctr,lr,even:L.length>=3&&sd(L,'mean')<.1&&sd(L,'sat')<.08,n:L.length};
+}
+function styleLines(S){
+  const l=[];
+  l.push(S.mean>.56?'밝고 화사한 톤':S.mean<.36?'어둡고 무드 있는 톤':'적당한 밝기의 톤');
+  l.push(S.sat<.2?'채도가 낮은 차분한 색감':S.sat>.4?'채도가 높은 쨍한 색감':'자연스러운 채도');
+  l.push(S.warm>.07?'따뜻한 색 온도':S.warm<0?'차가운 색 온도':'중간 색 온도');
+  l.push(S.con<.17?'대비가 부드러워요':S.con>.27?'대비가 또렷해요':'');
+  if(S.hs.length)l.push('자주 나오는 색: '+S.hs.map(x=>HUE[x[1]]).join(', ')+(S.neutral>.5?' (무채색 비중 높음)':''));
+  l.push(S.ctr>.45?'피사체를 가운데에 두는 구도':Math.abs(S.lr)>.12?'피사체를 한쪽에 두는 구도(3분할)':'여백을 넓게 쓰는 구도');
+  return l.filter(Boolean);
+}
+function faceStrengths(){
+  if(FREFS.length<2)return null;
+  const L=FREFS.map(r=>r.f),size=avg(L,'size'),yaw=Math.abs(avg(L,'yaw')),smile=avg(L,'smile'),lum=avg(L,'lum'),cy=avg(L,'cy'),roll=Math.abs(avg(L,'roll'));
+  const got=[],tips=[];
+  got.push(size>.33?'얼굴이 크게 나온 클로즈업':size<.13?'멀리서 전신이 보이는 컷':'상반신이 보이는 중간 거리 컷');
+  if(yaw>.12){got.push('정면보다 살짝 옆(3/4) 각도');tips.push('정면보다 얼굴을 살짝 돌려서 찍기')}else{got.push('정면에 가까운 각도');tips.push('정면에서 눈높이로 찍기')}
+  if(smile>.5){got.push('활짝 웃는 표정');tips.push('웃는 순간을 연사로 잡기')}else if(smile>.15){got.push('은은한 미소');tips.push('입꼬리만 살짝 올린 표정으로 찍기')}else{got.push('무표정·시크한 표정');tips.push('시선을 카메라 밖으로 두는 컷 시도하기')}
+  if(lum>.6)got.push('얼굴이 환하게 나오는 밝은 빛');else if(lum<.35)got.push('얼굴에 음영이 있는 무드 있는 빛');else got.push('자연스러운 밝기의 빛');
+  if(lum<.45)tips.push('창가나 밝은 쪽을 보고 서서 얼굴에 빛 받기');
+  if(cy<.4)got.push('얼굴이 화면 위쪽 1/3에 오는 구도');
+  if(roll>8)got.push('고개를 살짝 기울인 포즈');
+  return{got,tips,size,yaw,smile,lum,warm:avg(L,'warm')};
+}
+function makeTags(S,F){
+  const t=[];
+  if(S){
+    if(S.mean>.56)t.push('#화사한','#감성사진');else if(S.mean<.36)t.push('#무드','#필름감성');else t.push('#일상기록');
+    if(S.sat<.2)t.push('#빈티지','#차분한무드');else if(S.sat>.4)t.push('#색감맛집','#쨍한색감');
+    if(S.warm>.07)t.push('#따뜻한톤','#골든아워');else if(S.warm<0)t.push('#청량','#블루톤');
+    if(S.con<.17)t.push('#몽글몽글');
+    const h=S.hs.map(x=>x[1]);
+    if(h.some(i=>i>=3&&i<=5))t.push('#초록초록','#자연스러운');
+    if(h.some(i=>i===6||i===7))t.push('#하늘','#푸른빛');
+    if(h.some(i=>i<=2||i===11))t.push('#노을','#웜톤무드');
+    if(h.some(i=>i===8||i===9||i===10))t.push('#핑크무드');
+    if(S.neutral>.5)t.push('#미니멀');
+  }
+  if(F){
+    if(F.size>.33)t.push('#셀카','#데일리');else if(F.size<.13)t.push('#전신샷','#ootd');else t.push('#오늘의나');
+    if(F.smile>.5)t.push('#웃음','#행복한하루');else if(F.smile>.15)t.push('#미소');else t.push('#시크');
+    if(F.yaw>.12)t.push('#옆모습');
+    if(F.lum>.6)t.push('#자연광');
+  }
+  t.push('#오늘의기록','#일상');
+  return[...new Set(t)].slice(0,14);
+}
+function makeCaps(S,F){
+  const c=[],bright=S?S.mean>.56:true,warm=S?S.warm>.07:true,calm=S?S.sat<.25:false;
+  if(bright&&warm)c.push('햇살 한 스푼, 오늘도 따뜻하게 ☀️','빛이 예쁜 날은 사진부터 찍게 돼요');
+  else if(!bright)c.push('조용히 쌓이는 오늘의 무드','어둑한 빛도 나름 예뻤던 하루');
+  else c.push('맑은 날의 기록','푸른 빛이 좋았던 하루');
+  if(calm)c.push('채도는 낮추고 마음은 높이고');
+  if(F&&F.smile>.5)c.push('웃음이 먼저 찍힌 날 😊');else if(F)c.push('말 없이도 분위기는 다 담겼어요');
+  return c.slice(0,4);
+}
+function pickStyle(){const L=P.filter(p=>p.pick&&p.tf).map(p=>p.tf);return L.length>=3?styleOf(L):null}
+function updateMood(){
+  const S=FEED.length>=3?styleOf(FEED.map(r=>r.f)):null,F=faceStrengths(),T=pickStyle();
+  const D=$('#moodD');if(!S&&!F&&!T){D.hidden=true;return}
+  D.hidden=false;const h=[];
+  if(S){h.push('<h3>내 피드 스타일</h3><ul>'+styleLines(S).map(x=>`<li>${esc(x)}</li>`).join('')+'</ul>');
+    h.push(S.even?'<p class="note">피드 사진들의 톤이 꽤 일관돼요. 지금 스타일을 유지하면 좋아요.</p>':'<p class="note">사진마다 밝기와 채도 차이가 커요. 프리셋이나 필터를 하나 정해 쓰면 피드가 정돈돼 보여요.</p>')}
+  if(F){h.push('<h3>내가 잘 나오는 조건 (사진 기준)</h3><ul>'+F.got.map(x=>`<li>${esc(x)}</li>`).join('')+'</ul>');
+    if(F.tips.length)h.push('<h3>다음에 찍을 때</h3><ul>'+F.tips.map(x=>`<li>${esc(x)}</li>`).join('')+'</ul>');
+    h.push('<p class="note">얼굴 크기, 각도, 표정, 빛처럼 사진에서 측정할 수 있는 것만 봐요. 외모 평가는 하지 않아요.</p>')}
+  if(T){h.push('<h3>오늘 고른 사진의 분위기</h3><ul>'+styleLines(T).map(x=>`<li>${esc(x)}</li>`).join('')+'</ul>');
+    if(S){const m=near(S.mean,T.mean,.14),c=near(S.sat,T.sat,.12),w=near(S.warm,T.warm,.08),v=Math.round(100*(.4*m+.3*c+.3*w));h.push(`<p class="note">내 피드와 어울리는 정도 ${v}점 ${v>=75?'· 피드에 그대로 올려도 잘 어울려요':v>=50?'· 비슷한 톤으로 살짝 맞추면 좋아요':'· 톤이 많이 달라요. 보정으로 맞춰보세요'}</p>`)}}
+  const tags=makeTags(S||T,F),caps=makeCaps(S||T,F);
+  h.push('<h3>추천 해시태그</h3><div class="tags">'+tags.map(x=>`<span>${esc(x)}</span>`).join('')+'</div><div class="row"><button class="pri" id="tagCopy">해시태그 복사</button></div>');
+  h.push('<h3>한 줄 문구</h3>'+caps.map(x=>`<div class="cap"><span>${esc(x)}</span><button data-cap="${esc(x)}">복사</button></div>`).join(''));
+  $('#moodBody').className='pb rep';$('#moodBody').innerHTML=h.join('');
+  $('#moodSum').textContent=tags.slice(0,3).join(' ');
+  $('#moodBody').dataset.tags=tags.join(' ');
+}
+$('#moodBody').addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b)return;
+  const txt=b.id==='tagCopy'?$('#moodBody').dataset.tags:b.dataset.cap;if(!txt)return;
+  const o=b.textContent;try{await navigator.clipboard.writeText(txt);b.textContent='복사했어요'}catch(_){b.textContent='길게 눌러 복사해요'}
+  setTimeout(()=>b.textContent=o,1600);
+});
+function saveFeed(){try{localStorage.setItem(FDK,JSON.stringify(FEED));return true}catch(e){return false}}
+function renderFeed(){
+  $('#feedN').textContent=FEED.length?`${FEED.length}장`:'';
+  $('#feedRefs').innerHTML=FEED.map(r=>`<div class="ref"><img src="${r.th}" alt="피드 사진"><button data-id="${esc(r.id)}" aria-label="이 사진 빼기">×</button></div>`).join('');
+  const S=FEED.length>=3?styleOf(FEED.map(r=>r.f)):null;
+  $('#feedVibe').innerHTML=S?styleLines(S).slice(0,4).map(w=>`<span>${esc(w)}</span>`).join(''):FEED.length?'<span>3장 이상 넣으면 분석해요</span>':'';
+  $('#feedSum').textContent=S?styleLines(S).slice(0,2).join(', '):'평소 올리는 사진 스타일 분석';
+  $('#feedPeek').innerHTML=FEED.slice(0,3).map(r=>`<img src="${r.th}" alt="">`).join('');
+  $('#feedClr').hidden=!FEED.length;$('#feedSet').hidden=FEED.length<3;
+  $('#feedL').firstChild.textContent=FEED.length?'피드 사진 더 넣기':'피드 사진 넣기';
+  updateMood();
+}
+let feedBusy=false;
+$('#feedFile').addEventListener('change',async e=>{
+  const files=[...e.target.files].filter(f=>/^image\//.test(f.type)||/\.(jpe?g|png|webp|heic|heif|gif)$/i.test(f.name));e.target.value='';
+  if(!files.length||feedBusy||busy)return;feedBusy=true;$('#feedMsg').textContent='';const L=$('#feedL').firstChild;let bad=0,full=false;
+  for(const [k,f] of files.entries()){
+    if(FEED.length>=MAXREF){full=true;break}
+    L.textContent=`피드 읽는 중 ${k+1} / ${files.length}`;
+    try{const {im,url}=await loadImg(f);try{const [w,h]=fit(im,320),f2=feat(cx.getImageData(0,0,w,h).data,w,h);fit(im,140);
+      FEED.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),th:cv.toDataURL('image/jpeg',.7),f:f2})}finally{URL.revokeObjectURL(url)}}catch(_){bad++}
+    if(k%5===4)await new Promise(r=>setTimeout(r,0));
+  }
+  feedBusy=false;const ok=saveFeed(),m=[];
+  if(full)m.push(`피드 사진은 ${MAXREF}장까지 넣을 수 있어요.`);if(bad)m.push(`${bad}장은 열지 못했어요.`);if(!ok)m.push('폰 저장공간이 부족해서 이번 것만 기억해요.');
+  $('#feedMsg').textContent=m.join(' ');renderFeed();
+});
+$('#feedRefs').addEventListener('click',e=>{const b=e.target.closest('button[data-id]');if(!b)return;FEED=FEED.filter(r=>r.id!==b.dataset.id);saveFeed();renderFeed()});
+$('#feedClr').onclick=()=>{if(!confirm('피드 사진을 전부 지울까요?'))return;FEED=[];saveFeed();renderFeed()};
+$('#feedSet').onclick=()=>{
+  const nm=prompt('새 추구미 세트 이름','내 피드 스타일');if(!nm||!nm.trim())return;
+  const id='s'+Date.now().toString(36);SETS.sets.push({id,name:nm.trim().slice(0,20),refs:FEED.slice(0,MAXREF).map(r=>({...r}))});SETS.cur=id;REFS=curSet().refs;saveRefs();retaste();
+  $('#feedMsg').textContent=`'${nm.trim()}' 세트를 만들고 지금 추구미로 선택했어요. 이제 새 사진이 내 피드와 닮은 순서로도 정렬돼요.`;
+};
 
 /* ---- 내 얼굴 잘 나온 사진: MediaPipe 얼굴 인식 (폰 안에서만) ---- */
 const FK='geonjim.faces.v1';
@@ -578,7 +727,7 @@ const hasMy=()=>REFS.length>0||FREFS.length>0;
 let TS='my';
 function sk(){return TS==='vibe'&&REFS.length?'vibe':TS==='face'&&FREFS.length?'face':!FREFS.length?'vibe':!REFS.length?'face':'my'}
 function sv(p){const k=sk();return k==='vibe'?(p.taste?p.taste.score:-1):k==='face'?(p.face?p.face.score:-1):p.my}
-function myLine(p){const a=[];if(p.taste)a.push('추구미 '+p.taste.score);if(p.face)a.push('얼굴 '+p.face.score);else if(FREFS.length&&p.ff&&!p.ff.n)a.push('얼굴 없음');return a.join(' · ')}
+function myLine(p){const a=[];if(p.taste)a.push('추구미 '+p.taste.score);if(p.face)a.push('얼굴 '+p.face.score);else if(FREFS.length&&p.ff&&!p.ff.n)a.push('사진에 얼굴 안 보임');return a.join(' · ')}
 const isOut=p=>p.keep===false||(p.rej&&p.keep!==true);
 
 /* 피드 미리보기: 밝은 컷과 어두운 컷, 따뜻한 컷과 차가운 컷이 번갈아 오게 배치 */
@@ -606,7 +755,7 @@ function card(p,mode,i){
   let bd='';
   if(mode==='pick')bd=`<span class="bd r">${i+1}위</span>`;
   else if(mode==='feed')bd='';
-  else if(mode==='taste'){const k=sk();const v=sv(p);bd=`<span class="bd y">${k==='face'&&v<0?'얼굴 없음':`${k==='vibe'?'추구미':k==='face'?'얼굴':'취향'} ${Math.round(v)}`}</span>`}
+  else if(mode==='taste'){const k=sk();const v=sv(p);bd=`<span class="bd y">${k==='face'&&v<0?'얼굴 안 보임':`${k==='vibe'?'추구미':k==='face'?'얼굴':'취향'} ${Math.round(v)}`}</span>`}
   else if(mode==='edit')bd=`<span class="bd y">보정 ${Math.round(p.edit)}</span>`;
   else if(mode==='rej')bd=`<span class="bd">${esc(p.keep===false?'직접 뺌':p.reasons[0]||'')}</span>`;
   else if(mode==='dup')bd=p.dup?'<span class="bd">비슷함</span>':'<span class="bd r">이게 제일 나음</span>';
@@ -629,7 +778,7 @@ function render(){
   $('#tabs').innerHTML=TABS.filter(([k])=>(k!=='taste'||hasMy())&&(k!=='feed'||L.pick.length>=3)).map(([k,l])=>`<button aria-pressed="${k===tab}" data-t="${k}">${l} <em>${k==='dup'?(P.groups||[]).length+'묶음':L[k].length}</em></button>`).join('');
   const bad=P.filter(p=>p.err).length;
   $('#sum').textContent=`${L.all.length}장 중 ${L.pick.length}장 추천`+(P.some(p=>p.ai)?` · AI 판정 ${P.filter(p=>p.ai).length}장`:'')+(bad?` · 못 연 사진 ${bad}장 (HEIC는 사파리에서 열어줘요)`:'');
-  const hint={pick:'빨간 동그라미가 건질 사진이에요. 순위는 선명도, 노출, 색감'+(hasMy()&&TW?'에 내 취향 점수':'')+(P.some(p=>p.ai)?', AI 느좋 점수':'')+'를 더해 정해요.',taste:(REFS.length&&FREFS.length?'추구미 점수(색감·밝기·분위기·구도)와 얼굴 점수(크기·각도·표정·얼굴 밝기)를 합친 순서예요. 위 정렬에서 하나만 골라 볼 수도 있어요.':REFS.length?'내 추구미 사진과 색감, 밝기, 분위기, 구도가 닮은 순서예요.':'내 얼굴이 잘 나온 사진과 얼굴 크기, 각도, 표정, 밝기가 닮은 순서예요. 얼굴을 못 찾은 사진은 빠져요.')+' 흔들리거나 비슷한 컷은 빠져 있어요.',edit:'보정했을 때 살아날 여지가 큰 순서예요. 하이라이트가 안 날아가고 선명한 사진이 위로 와요.',dup:'연사나 비슷한 구도끼리 묶었어요. 묶음마다 첫 번째만 추천에 들어가요.',rej:'흔들리거나 눈을 감았거나 노출이 망가진 사진이에요. 아까운 건 눌러서 킵하면 돼요.',all:'넣은 순서 그대로예요.'};
+  const hint={pick:'빨간 동그라미가 건질 사진이에요. 순위는 선명도, 노출, 색감'+(hasMy()&&TW?'에 내 취향 점수':'')+(P.some(p=>p.ai)?', AI 느좋 점수':'')+'를 더해 정해요.',taste:(REFS.length&&FREFS.length?'추구미 점수(색감·밝기·분위기·구도)와 얼굴 점수(크기·각도·표정·얼굴 밝기)를 합친 순서예요. 위 정렬에서 하나만 골라 볼 수도 있어요.':REFS.length?'내 추구미 사진과 색감, 밝기, 분위기, 구도가 닮은 순서예요.':'내 얼굴이 잘 나온 사진과 얼굴 크기, 각도, 표정, 밝기가 닮은 순서예요. 얼굴이 안 보이는 사진(풍경, 음식 등)은 얼굴 점수가 없어요.')+' 흔들리거나 비슷한 컷은 빠져 있어요.',edit:'보정했을 때 살아날 여지가 큰 순서예요. 하이라이트가 안 날아가고 선명한 사진이 위로 와요.',dup:'연사나 비슷한 구도끼리 묶었어요. 묶음마다 첫 번째만 추천에 들어가요.',rej:'흔들리거나 눈을 감았거나 노출이 망가진 사진이에요. 아까운 건 눌러서 킵하면 돼요.',all:'넣은 순서 그대로예요.'};
   hint.feed='추천 사진을 인스타 프로필 격자(4:5)로 미리 본 모습이에요. 밝은 컷과 어두운 컷이 번갈아 오게 놓았어요. 위에서부터 이 순서로 올리면 피드가 고르게 보여요.';
   let html=`<p class="lead h">${hint[tab]}</p>`;
   view=tab==='dup'?L.dup:L[tab];
@@ -644,6 +793,7 @@ function render(){
   $('#twL').hidden=!hasMy();$('#tw').value=String(TW);
   $('#tsL').hidden=!(tab==='taste'&&REFS.length&&FREFS.length);$('#tsort').value=TS;
   $('#names').hidden=true;
+  updateMood();
 }
 
 async function aiBlob(p){const {im,url}=await loadImg(p.file);try{fit(im,1024);return await toBlob(.85)}finally{URL.revokeObjectURL(url)}}
@@ -702,7 +852,7 @@ function showV(){
   if(p.pick)ch.push(['추천','r']);
   ch.push([`종합 ${Math.round(p.final)}`,'']);ch.push([`보정각 ${Math.round(p.edit)}`,'y']);
   if(p.taste)ch.push([`추구미 ${p.taste.score}`,'t']);
-  if(p.face)ch.push([`얼굴 ${p.face.score}`,'t']);else if(FREFS.length&&p.ff&&!p.ff.n)ch.push(['얼굴 못 찾음','']);
+  if(p.face)ch.push([`얼굴 ${p.face.score}`,'t']);else if(FREFS.length&&p.ff&&!p.ff.n)ch.push(['이 사진에선 얼굴이 안 보여서 얼굴 점수는 없어요','']);
   if(eyesShut(p)&&!OPT.eye)ch.push(['눈 감은 것 같음','r']);
   if(p.blur&&!OPT.blur)ch.push(['흔들림 의심','r']);
   if(p.ai)ch.push([`느좋 ${p.ai.vibe}/10`,'']);
@@ -727,6 +877,7 @@ function renderRefs(){
   $('#refs').innerHTML=REFS.map(r=>`<div class="ref"><img src="${r.th}" alt="추구미 사진"><button data-id="${esc(r.id)}" aria-label="이 사진 빼기">×</button></div>`).join('');
   $('#vibe').innerHTML=vibeWords().map(w=>`<span>${esc(w)}</span>`).join('');
   $('#refClr').hidden=!REFS.length;
+  updateMood();
   $('#peek').innerHTML=REFS.slice(0,3).map(r=>`<img src="${r.th}" alt="">`).join('');
   $('#tasteSum').textContent=REFS.length?`${curSet().name} · ${vibeWords().slice(0,2).join(', ')}`:'따라 하고 싶은 느낌의 사진';
   $('#setSel').innerHTML=SETS.sets.map(t=>`<option value="${esc(t.id)}"${t.id===curSet().id?' selected':''}>${esc(t.name)} (${t.refs.length}장)</option>`).join('');
@@ -785,6 +936,7 @@ function renderFrefs(){
   $('#frefs').innerHTML=FREFS.map(r=>`<div class="ref"><img src="${r.th}" alt="얼굴 잘 나온 사진"><button data-id="${esc(r.id)}" aria-label="이 사진 빼기">×</button></div>`).join('');
   $('#fvibe').innerHTML=faceWords().map(w=>`<span>${esc(w)}</span>`).join('');
   $('#frefClr').hidden=!FREFS.length;
+  updateMood();
   $('#fpeek').innerHTML=FREFS.slice(0,3).map(r=>`<img src="${r.th}" alt="">`).join('');
   $('#faceSum').textContent=FREFS.length?faceWords().slice(0,2).join(', '):'얼굴 크기·각도·표정 기준';
   $('#fNote').hidden=!!FL;
@@ -829,6 +981,7 @@ $('#frefFile').addEventListener('change',e=>{addFrefs(e.target.files);e.target.v
 $('#frefs').addEventListener('click',e=>{const b=e.target.closest('button[data-id]');if(!b)return;FREFS=FREFS.filter(r=>r.id!==b.dataset.id);saveFrefs();refaces()});
 $('#frefClr').onclick=()=>{if(!confirm('얼굴 사진을 전부 지울까요?'))return;FREFS=[];saveFrefs();refaces()};
 renderFrefs();
+renderFeed();
 
 $('#file').addEventListener('change',e=>{addFiles(e.target.files);e.target.value=''});
 const dz=$('#strip');
