@@ -305,6 +305,14 @@ body.has #res{order:2}body.has .prefs{order:3;margin-top:22px}body.has .foot{ord
         </div>
       </div>
     </details>
+    <details class="pref" id="scD">
+      <summary><span class="pi" aria-hidden="true">📲</span><span class="pt"><h2>사진 앱 '건짐' 앨범</h2><span id="scSum">킵한 사진을 앨범에 바로 넣기</span></span><span class="chev" aria-hidden="true"></span></summary>
+      <div class="pb">
+        <p>웹사이트는 사진 앱을 직접 못 만져서, 아이폰 <b>단축어</b>를 하나 만들어 두면 돼요. 그러면 건짐에서 저장할 때 공유 창에 <b>건짐에 저장</b>이 생기고, 누르면 사진 앱 <b>앨범 › 건짐</b>에 들어가고 <b>즐겨찾기(♥)</b>도 눌려요. 처음 한 번 5분이면 만들어요.</p>
+        <div class="row"><a class="btn pri" href="docs/photos-shortcut.html">단축어 만드는 법 보기</a></div>
+        <label class="sw"><span>단축어 다 만들었어요<small>켜면 저장 버튼이 '건짐 앨범에 넣기'로 바뀌고, 공유 창에서 뭘 누를지 알려줘요</small></span><input type="checkbox" id="oSc" role="switch"></label>
+      </div>
+    </details>
     <details class="pref" id="bkD">
       <summary><span class="pi" aria-hidden="true">💾</span><span class="pt"><h2>저장과 백업</h2><span id="bkSum">새로고침해도 남아요</span></span><span class="chev" aria-hidden="true"></span></summary>
       <div class="pb">
@@ -513,7 +521,7 @@ function applyPrefs(o,{force}={}){
   if(['0',0.4,0.7,0].includes(o.tw)||[0,.4,.7].includes(o.tw))TW=o.tw;if([0,10,20,30,50].includes(o.pn))PN=o.pn;
   saveRefs();saveFrefs();saveFeed();saveOpt();
   try{localStorage.setItem(WK,String(TW));localStorage.setItem('geonjim.n',String(PN))}catch(e){}
-  $('#oBlur').checked=OPT.blur;$('#oEye').checked=OPT.eye;$('#oAwk').checked=OPT.awk;$('#oPose').checked=OPT.pose;$('#oAlbum').checked=OPT.album;
+  $('#oBlur').checked=OPT.blur;$('#oEye').checked=OPT.eye;$('#oAwk').checked=OPT.awk;$('#oPose').checked=OPT.pose;$('#oAlbum').checked=OPT.album;$('#oSc').checked=!!OPT.sc;
   renderRefs();renderFrefs();renderFeed();if(P.length){score();render()}
   return true;
 }
@@ -788,7 +796,7 @@ const FK='geonjim.faces.v1';
 let FREFS=[];try{FREFS=JSON.parse(localStorage.getItem(FK)||'[]').filter(r=>r&&r.f&&r.f.v===1&&r.th)}catch(e){FREFS=[]}
 function saveFrefs(){mirrorSoon();try{localStorage.setItem(FK,JSON.stringify(FREFS));return true}catch(e){return false}}
 let FL=null,FLp=null,fcv=null;
-let OPT={blur:true,eye:true,awk:true,pose:true,album:true};try{Object.assign(OPT,JSON.parse(localStorage.getItem('geonjim.opt')||'{}'))}catch(e){}
+let OPT={blur:true,eye:true,awk:true,pose:true,album:true,sc:false};try{Object.assign(OPT,JSON.parse(localStorage.getItem('geonjim.opt')||'{}'))}catch(e){}
 const needFace=()=>FREFS.length>0||OPT.eye||OPT.awk||OPT.album;
 function awkOf(p){
   const f=p.ff,a=[];
@@ -1135,7 +1143,7 @@ function card(p,mode,i){
 }
 
 let shareKey='',shareAt=0;const CH=20;
-function shareLabel(n){$('#share').textContent=n<=CH?`고른 ${n}장 저장`:shareAt>0&&shareAt<n?`다음 ${Math.min(CH,n-shareAt)}장 저장 (${shareAt}/${n})`:`고른 ${n}장 저장 (${CH}장씩)`}
+function shareLabel(n){const t=OPT.sc?'건짐 앨범에 넣기':'저장';$('#share').textContent=n<=CH?`고른 ${n}장 ${t}`:shareAt>0&&shareAt<n?`다음 ${Math.min(CH,n-shareAt)}장 ${t} (${shareAt}/${n})`:`고른 ${n}장 ${t} (${CH}장씩)`}
 const canFiles=fs=>{try{return!!(navigator.canShare&&navigator.canShare({files:fs}))}catch(e){return false}};
 async function shareFiles(fs){
   if(!canFiles(fs))throw Object.assign(new Error('nofiles'),{name:'NoFiles'});
@@ -1296,7 +1304,7 @@ $('#setRen').onclick=()=>{const t=curSet(),nm=askName('세트 이름',t.name);if
 $('#setDel').onclick=()=>{if(refBusy||SETS.sets.length<2)return;const t=curSet();if(!confirm(`'${t.name}' 세트를 지울까요? 안에 든 추구미 사진 ${t.refs.length}장도 같이 지워져요.`))return;
   SETS.sets=SETS.sets.filter(x=>x!==t);SETS.cur=SETS.sets[0].id;REFS=curSet().refs;saveRefs();retaste()};
 function saveOpt(){mirrorSoon();try{localStorage.setItem('geonjim.opt',JSON.stringify(OPT))}catch(e){}}
-$('#oBlur').checked=OPT.blur;$('#oEye').checked=OPT.eye;$('#oAwk').checked=OPT.awk;$('#oPose').checked=OPT.pose;$('#oAlbum').checked=OPT.album;
+$('#oBlur').checked=OPT.blur;$('#oEye').checked=OPT.eye;$('#oAwk').checked=OPT.awk;$('#oPose').checked=OPT.pose;$('#oAlbum').checked=OPT.album;$('#oSc').checked=!!OPT.sc;
 $('#oBlur').addEventListener('change',e=>{OPT.blur=e.target.checked;saveOpt();if(P.length){score();render()}});
 async function faceToggle(){
   if(P.length&&!busy&&!refBusy){busy=true;const S=$('#sum');
@@ -1311,6 +1319,8 @@ async function faceToggle(){
 $('#oPose').addEventListener('change',e=>{OPT.pose=e.target.checked;saveOpt();faceToggle()});
 $('#oAlbum').addEventListener('change',e=>{OPT.album=e.target.checked;saveOpt();faceToggle()});
 $('#oAwk').addEventListener('change',e=>{OPT.awk=e.target.checked;saveOpt();faceToggle()});
+$('#oSc').addEventListener('change',e=>{OPT.sc=e.target.checked;saveOpt();scSum();if(P.length)shareLabel(lists().pick.length)});
+function scSum(){$('#scSum').textContent=OPT.sc?'켜짐 · 저장하면 건짐 앨범으로':'킵한 사진을 앨범에 바로 넣기'}scSum();
 $('#oEye').addEventListener('change',async e=>{OPT.eye=e.target.checked;saveOpt();
   if(OPT.eye&&P.length&&!busy&&!refBusy){busy=true;const S=$('#sum');
     try{S.textContent='눈 감은 컷 확인 준비 중';await faceModel();const t=document.createTextNode('');S.textContent='';S.appendChild(t);await faceScanAll(t)}catch(_){$('#frefMsg').textContent='얼굴 인식을 불러오지 못했어요.'}
@@ -1398,8 +1408,9 @@ $('#reset').onclick=()=>{if(busy||aiCtl)return;if(P.length>5&&!confirm('지금 �
 $('#share').onclick=async()=>{
   const pk=lists().pick,n=pk.length;if(!n)return;if(shareAt>=n)shareAt=0;
   const part=pk.slice(shareAt,shareAt+CH).map(p=>p.file),m=$('#shareMsg');
+  if(OPT.sc){m.hidden=false;m.textContent='공유 창이 뜨면 아래쪽 목록에서 "건짐에 저장"을 눌러요. "이미지 저장"은 누르지 마요(두 번 저장돼요).'}
   try{await shareFiles(part);shareAt+=part.length;m.hidden=false;
-    m.textContent=shareAt<n?`${shareAt}장 보냈어요. 버튼을 한 번 더 누르면 다음 사진을 저장해요.`:'다 보냈어요. 공유 창에서 "이미지 저장"을 눌렀다면 사진 앱 최근 항목에 들어가 있어요.';
+    m.textContent=shareAt<n?`${shareAt}장 보냈어요. 버튼을 한 번 더 누르면 다음 사진을 ${OPT.sc?'앨범에 넣어요':'저장해요'}.`:OPT.sc?'다 보냈어요. "건짐에 저장"을 눌렀다면 사진 앱 앨범 › 건짐에 들어가 있어요.':'다 보냈어요. 공유 창에서 "이미지 저장"을 눌렀다면 사진 앱 최근 항목에 들어가 있어요.';
     if(shareAt>=n)shareAt=0}
   catch(e){if(e.name==='AbortError')return;m.hidden=false;
     m.textContent=e.name==='NoFiles'?'이 브라우저는 여러 장을 한 번에 저장하지 못해요. 사진을 눌러 크게 본 뒤 "이 사진 저장"을 누르거나 사진을 길게 눌러 저장해요.':'저장 창을 열지 못했어요. 한 번 더 눌러줘요. 계속 안 되면 사진을 눌러 한 장씩 저장해요.'}
