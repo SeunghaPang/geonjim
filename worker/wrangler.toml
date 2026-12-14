@@ -1,0 +1,7 @@
+name = "geonjim-ig"
+main = "worker.js"
+compatibility_date = "2025-01-01"
+
+[vars]
+ALLOWED_ORIGIN = "https://seunghapang.github.io"
+# IG_APP_ID 는 대시보드에서 변수로, IG_APP_SECRET 은 `wrangler secret put IG_APP_SECRET` 또는 대시보드 Secret 으로 넣어요.

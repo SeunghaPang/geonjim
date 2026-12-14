@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>건짐 인스타 연결 설정 안내</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f5f1ea,#0f0e0d);--sf:light-dark(#fffdf9,#1a1917);--ink:light-dark(#1d1b18,#f4f0e9);--mute:light-dark(#857e73,#9b958b);--line:light-dark(#e6dfd3,#2c2a26);--red:#e8432f}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",system-ui,sans-serif;padding:20px max(18px,env(safe-area-inset-left)) 60px}
+main{max-width:720px;margin:0 auto}
+h1{font-size:26px;line-height:1.3}h2{font-size:19px;margin:30px 0 8px}
+.card{background:var(--sf);border-radius:18px;padding:16px 18px;margin:12px 0}
+code{background:var(--line);padding:2px 6px;border-radius:6px;font-size:14px;word-break:break-all}
+pre{background:var(--sf);border-radius:14px;padding:14px;overflow:auto;font-size:12px;max-height:340px}
+button{font:600 15px inherit;min-height:44px;padding:0 18px;border:0;border-radius:12px;background:var(--ink);color:var(--bg);cursor:pointer}
+a{color:var(--red)}.mute{color:var(--mute);font-size:14px}.warn{border-left:4px solid var(--red)}
+li{margin:6px 0}
+</style></head><body><main>
+<p><a href="../">← 건짐으로 돌아가기</a></p>
+<h1>인스타 계정 연결 설정 안내</h1>
+<p>건짐이 인스타 계정에서 최근 사진을 직접 가져오려면 <b>내 인스타 계정</b>, <b>Meta 개발자 앱</b>, <b>무료 중계 서버(Cloudflare Worker)</b> 세 가지가 필요해요. 한 번만 만들어두면 돼요. 컴퓨터에서 하는 게 훨씬 편해요.</p>
+<div class="card warn"><b>미리 알아두세요</b><ul>
+<li>일반(개인) 계정은 공식 연결이 막혀 있어요. <b>크리에이터 계정</b>(무료)으로 바꿔야 해요.</li>
+<li>중계 서버 코드는 모의 환경에서만 시험했고, 실제 인스타와는 아직 연결해보지 않았어요. 중간에 막히면 화면에 나온 문구를 그대로 알려주세요.</li>
+<li>Meta 화면 이름은 자주 바뀌어요. 메뉴 이름이 조금 달라도 비슷한 항목을 찾아주세요.</li>
+<li><b>앱 시크릿</b>은 비밀번호와 같아요. Cloudflare의 Secret 칸에만 넣고 채팅이나 GitHub에는 붙여넣지 마세요.</li></ul></div>
+
+<h2>1. 인스타를 크리에이터 계정으로 바꾸기</h2>
+<p>인스타 앱 → 설정 및 활동 → 계정 유형 및 도구 → 프로페셔널 계정으로 전환 → <b>크리에이터</b>를 골라요. 언제든 되돌릴 수 있어요.</p>
+
+<h2>2. 중계 서버 만들기 (Cloudflare Worker)</h2>
+<ol>
+<li><a href="https://dash.cloudflare.com/sign-up" target="_blank" rel="noopener">Cloudflare</a>에 무료 가입해요.</li>
+<li>Workers &amp; Pages → Create → Worker를 만들어요. 이름은 <code>geonjim-ig</code> 정도로 해요.</li>
+<li>코드 편집창의 내용을 모두 지우고 아래 코드를 붙여넣은 뒤 Deploy 해요.</li>
+<li>배포가 끝나면 <code>https://geonjim-ig.○○○.workers.dev</code> 같은 주소가 생겨요. 이 주소를 메모해요.</li></ol>
+<p><button id="cp">서버 코드 복사</button> <span class="mute" id="cpm"></span></p>
+<pre id="code">불러오는 중…</pre>
+
+<h2>3. Meta 개발자 앱 만들기</h2>
+<ol>
+<li><a href="https://developers.facebook.com/" target="_blank" rel="noopener">developers.facebook.com</a>에 가입하고 앱 만들기를 눌러요. 유형은 <b>Business(비즈니스)</b>를 골라요.</li>
+<li>앱에 <b>Instagram</b> 제품을 추가하고 <b>Instagram API with Instagram login</b> 설정으로 들어가요.</li>
+<li>그 화면에 있는 <b>Instagram 앱 ID</b>와 <b>Instagram 앱 시크릿</b>을 확인해요. (Meta 앱 ID와 다른 값이에요. 꼭 Instagram 쪽 값을 써요.)</li>
+<li><b>비즈니스 로그인 설정</b>의 <b>유효한 OAuth 리디렉션 URI</b>에 <code>중계서버주소/auth/callback</code>을 넣고 저장해요. 예: <code>https://geonjim-ig.○○○.workers.dev/auth/callback</code></li>
+<li>권한은 <code>instagram_business_basic</code>만 쓰면 돼요.</li>
+<li>앱 역할(App roles)에서 <b>Instagram 테스터</b>로 내 인스타 계정을 추가하고, 인스타 앱의 설정 → 웹사이트 권한(또는 앱 및 웹사이트) 에서 초대를 수락해요. 개발 모드의 내 계정만 쓰는 거라 앱 심사는 필요 없을 것으로 보이지만, 심사를 요구하면 알려주세요.</li></ol>
+
+<h2>4. 서버에 값 넣기</h2>
+<p>Cloudflare → 만든 Worker → Settings → Variables and Secrets 에서 아래 셋을 추가하고 Deploy 해요.</p>
+<ul><li><code>IG_APP_ID</code> (Text): 위에서 확인한 Instagram 앱 ID</li>
+<li><code>IG_APP_SECRET</code> (<b>Secret</b>): Instagram 앱 시크릿</li>
+<li><code>ALLOWED_ORIGIN</code> (Text): <code>https://seunghapang.github.io</code></li></ul>
+
+<h2>5. 건짐에서 연결하기</h2>
+<ol><li>건짐 → <b>내 인스타 피드</b> 칸을 열고 중계 서버 주소를 넣어요.</li>
+<li><b>인스타로 로그인</b>을 누르고 인스타 화면에서 허용해요.</li>
+<li>돌아오면 <b>내 인스타 사진 가져오기</b>를 눌러요. 최근 사진 30장의 색감, 톤, 구도를 폰 안에서 분석해요.</li></ol>
+<p class="mute">로그인 대신 Meta 앱 화면의 <b>Generate token</b>으로 만든 토큰을 <b>토큰 직접 붙여넣기</b>로 넣어도 돼요. 이 방법은 로그인 설정 없이 서버 주소만 있으면 돼요.</p>
+
+<h2>개인정보와 해제</h2>
+<ul><li>사진은 중계 서버를 지나가기만 하고 저장되지 않아요. 분석은 폰 안에서 해요. 서버는 토큰도 저장하지 않아요.</li>
+<li>로그인 토큰은 이 폰 사파리에만 저장돼요. 건짐의 <b>연결 해제</b>를 누르면 지워져요.</li>
+<li>완전히 끊으려면 인스타 앱 → 설정 → 웹사이트 권한에서 앱을 제거하고, Meta 앱과 Worker를 삭제하면 돼요.</li></ul>
+
+<h2>막힐 때</h2>
+<ul><li>로그인 후 오류: 리디렉션 URI가 <code>…/auth/callback</code>까지 정확히 똑같은지 확인해요.</li>
+<li>로그인은 되는데 사진이 안 가져와져요: Worker의 <code>ALLOWED_ORIGIN</code>이 <code>https://seunghapang.github.io</code>인지, 끝에 슬래시가 없는지 확인해요.</li>
+<li>"허용되지 않았어요": 인스타 테스터 초대를 수락했는지, 계정이 크리에이터인지 확인해요.</li></ul>
+</main>
+<script>
+fetch('../worker/worker.js').then(r=>r.text()).then(t=>{document.getElementById('code').textContent=t}).catch(()=>{document.getElementById('code').textContent='코드를 불러오지 못했어요. GitHub 저장소의 worker/worker.js 파일을 열어 복사해주세요.'});
+document.getElementById('cp').onclick=async()=>{const m=document.getElementById('cpm');try{await navigator.clipboard.writeText(document.getElementById('code').textContent);m.textContent='복사했어요'}catch(e){m.textContent='아래 코드를 길게 눌러 복사해주세요'}};
+</script></body></html>
