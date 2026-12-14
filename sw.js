@@ -1,5 +1,5 @@
 // 건짐 오프라인 캐시: 화면은 새 버전을 먼저 받고, 안 되면 저장본으로. 나머지는 저장본 먼저.
-const V='geonjim-v4';
+const V='geonjim-v5';
 const CORE=['./','./index.html','./manifest.webmanifest','./icon-180.png','./icon-192.png','./icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(CORE)));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
