@@ -14,55 +14,44 @@ a{color:var(--red)}.mute{color:var(--mute);font-size:14px}.warn{border-left:4px 
 li{margin:6px 0}
 </style></head><body><main>
 <p><a href="../">← 건짐으로 돌아가기</a></p>
+<style>.step{background:var(--sf);border-radius:16px;padding:12px 16px;margin:10px 0}.step b.n{display:inline-block;min-width:26px;height:26px;border-radius:13px;background:var(--red);color:#fff;text-align:center;line-height:26px;margin-right:8px;font-size:14px}.en{font-family:-apple-system,system-ui;font-weight:700;background:var(--line);padding:1px 7px;border-radius:6px}</style>
 <p><a href="../">← 건짐으로 돌아가기</a></p>
-<h1>킵한 사진을 사진 앱 '건짐' 앨범에 넣기</h1>
-<p>건짐에서 저장을 누르면 공유 창이 떠요. 거기에 <b>건짐에 저장</b> 단축어를 하나 만들어 두면, 누를 때마다 사진이 사진 앱의 <b>건짐</b> 앨범에 들어가고 <b>즐겨찾기(♥)</b>까지 눌려요. 아이폰에서 한 번만 만들면 돼요.</p>
-<div class="card warn"><b>미리 알아두세요</b><ul>
-<li>메뉴 이름은 iOS 버전마다 조금 달라요. 똑같은 이름이 없으면 비슷한 걸 골라요.</li>
-<li>4번(즐겨찾기)은 최신 iOS에만 있는 동작이에요. 목록에 안 나오면 건너뛰어도 앨범에는 잘 들어가요.</li>
-<li>저는 아이폰에서 직접 눌러보지 못했어요. 중간에 막히면 그 화면에 나온 글자를 그대로 알려줘요.</li></ul></div>
+<h1>건짐 앨범 단축어, 쉬운 버전</h1>
+<p>동작은 <b>딱 1개</b>만 넣어요. 영어 화면 기준이에요. <span class="en">이렇게 생긴 글자</span>를 그대로 찾아서 누르면 돼요.</p>
 
-<h2>1. 사진 앱에 '건짐' 앨범 만들기</h2>
-<ol>
-<li><b>사진</b> 앱을 열고 아래로 내려 <b>앨범</b> 쪽의 <b>+</b>를 눌러요. (iOS 18 이상은 맨 아래 '나의 앨범' 옆 <b>+</b>)</li>
-<li><b>새로운 앨범</b> → 이름을 <code>건짐</code>으로 하고 저장해요. 사진은 안 골라도 돼요.</li></ol>
+<h2>0. 사진 앱에 '건짐' 앨범 만들기 (이미 있으면 건너뛰기)</h2>
+<div class="step"><b class="n">1</b><span class="en">Photos</span>(사진) 앱 열기</div>
+<div class="step"><b class="n">2</b>아래로 내려 <span class="en">Albums</span> 옆 <span class="en">+</span> → <span class="en">New Album</span></div>
+<div class="step"><b class="n">3</b>이름 <code>건짐</code> 쓰고 <span class="en">Save</span>. 사진은 안 골라도 돼요(<span class="en">Done</span>).</div>
 
-<h2>2. 단축어 새로 만들기</h2>
-<ol>
-<li><b>단축어</b> 앱(파란·분홍 아이콘)을 열어요. 없으면 앱스토어에서 '단축어'를 받아요.</li>
-<li>오른쪽 위 <b>+</b>를 눌러요.</li>
-<li>맨 위 제목을 눌러 이름을 <code>건짐에 저장</code>으로 바꿔요.</li></ol>
+<h2>1. 만들던 단축어 비우기</h2>
+<div class="step"><b class="n">1</b>단축어 앱에서 <b>건짐에 저장</b>을 길게 눌러 <span class="en">Edit</span>(또는 오른쪽 위 <span class="en">···</span>)로 열기</div>
+<div class="step"><b class="n">2</b><span class="en">Create photo album</span> 상자 오른쪽의 <b>회색 ⓧ</b>를 눌러 지우기. 상자가 여러 개면 전부 ⓧ로 지워요. 화면이 텅 비면 성공.</div>
+<p class="mute">아예 처음부터 하고 싶으면: 단축어 목록에서 <b>건짐에 저장</b>을 길게 누르고 <span class="en">Delete</span>. 그다음 오른쪽 위 <span class="en">+</span>로 새로 만들고, 맨 위 이름을 <code>건짐에 저장</code>으로 바꿔요.</p>
 
-<h2>3. 앨범에 저장하는 동작 넣기</h2>
-<ol>
-<li>아래 검색창에 <code>앨범</code>을 쳐요.</li>
-<li><b>사진 앨범에 저장</b>을 눌러 추가해요.</li>
-<li>동작 안의 <b>최근 항목</b>(파란 글씨)을 눌러 <b>건짐</b>으로 바꿔요.</li>
-<li>동작 안의 사진 자리가 <b>단축어 입력</b>이 아니면 눌러서 <b>단축어 입력</b>으로 골라요.</li></ol>
+<h2>2. 공유 창에 나오게 켜기</h2>
+<div class="step"><b class="n">1</b>맨 아래 줄 가운데 <b>ⓘ</b> 누르기</div>
+<div class="step"><b class="n">2</b><span class="en">Show in Share Sheet</span> 스위치 켜기(초록색)</div>
+<div class="step"><b class="n">3</b>오른쪽 위 <span class="en">Done</span> 눌러서 그 창만 닫기. 편집 화면 맨 위에 <span class="en">Receive … from Share Sheet</span> 줄이 생기면 성공.</div>
 
-<h2>4. 즐겨찾기(♥) 누르는 동작 넣기 <span class="mute">(목록에 있으면)</span></h2>
-<ol>
-<li>검색창에 <code>사진 찾기</code>를 쳐서 <b>사진 찾기</b>를 추가해요.</li>
-<li><b>필터 추가</b> → 조건을 <b>앨범</b> / <b>건짐</b>으로 맞춰요. 새로 넣은 사진만 찾도록 <b>필터 추가</b>를 한 번 더 눌러 <b>즐겨찾기 항목 아님</b>도 넣으면 빨라요(없으면 생략).</li>
-<li>검색창에 <code>즐겨찾기</code>를 쳐요. <b>사진 즐겨찾기</b>(또는 영어로 Favorite Photos)가 보이면 추가해요.</li>
-<li>그 동작의 사진 자리에 바로 위 <b>사진</b>(사진 찾기 결과)이 들어가 있는지 보고, 즐겨찾기 <b>켜기</b>로 돼 있는지 확인해요.</li>
-<li>'즐겨찾기'를 쳐도 사진 동작이 안 나오면 이 단계는 건너뛰어요. 앨범에는 그대로 잘 들어가요.</li></ol>
+<h2>3. 동작 1개 넣기</h2>
+<div class="step"><b class="n">1</b>아래 <span class="en">Search Actions</span> 눌러서 <code>save to photo</code> 입력</div>
+<div class="step"><b class="n">2</b><span class="en">Save to Photo Album</span> 누르기. 화면에 <span class="en">Save Shortcut Input to Recents</span>가 생겨요.</div>
+<div class="step"><b class="n">3</b>파란 글씨 <span class="en">Recents</span>를 눌러서 <b>건짐</b> 고르기. 이제 <span class="en">Save Shortcut Input to 건짐</span>이면 끝.</div>
+<div class="step"><b class="n">4</b>파란 글씨가 <span class="en">Shortcut Input</span>이 아니면(예: <span class="en">Photos</span>) 그걸 눌러서 <span class="en">Shortcut Input</span> 고르기</div>
+<div class="step"><b class="n">5</b>오른쪽 위 <span class="en">Done</span>. 다 됐어요.</div>
 
-<h2>5. 공유 창에 나오게 하기</h2>
-<ol>
-<li>화면 아래(또는 위)의 <b>ⓘ</b>를 눌러요.</li>
-<li><b>공유 시트에서 보기</b>를 켜요.</li>
-<li>맨 위에 생긴 <b>공유 시트에서 '이미지' 등 받기</b> 같은 줄을 눌러 <b>이미지</b>만 켜 두면 공유 창이 깔끔해요(안 해도 돼요).</li>
-<li><b>완료</b>를 눌러 저장해요.</li></ol>
+<h2>4. 건짐에서 쓰기</h2>
+<div class="step"><b class="n">1</b>건짐의 <b>📲 사진 앱 '건짐' 앨범</b> 카드에서 <b>단축어 다 만들었어요</b> 켜기</div>
+<div class="step"><b class="n">2</b>빨간 버튼 <b>고른 ○장 건짐 앨범에 넣기</b> → 공유 창 아래쪽 목록에서 <b>건짐에 저장</b> 누르기. 처음 한 번 사진 접근을 물으면 <span class="en">Allow</span>.</div>
+<p class="mute">공유 창에 '건짐에 저장'이 안 보이면 맨 아래 <span class="en">Edit Actions…</span>에서 찾아 켜요. <span class="en">Save Image</span>는 같이 누르지 마요(두 번 저장돼요).</p>
 
-<h2>6. 건짐에서 쓰기</h2>
-<ol>
-<li>건짐의 <b>📲 사진 앱 '건짐' 앨범</b> 카드에서 <b>단축어 다 만들었어요</b>를 켜요.</li>
-<li>아래 빨간 버튼 <b>고른 ○장 건짐 앨범에 넣기</b>를 눌러요.</li>
-<li>공유 창 아래쪽 목록에서 <b>건짐에 저장</b>을 눌러요. 처음엔 '사진 접근 허용'을 물어보는데 <b>허용</b>을 눌러요.</li>
-<li><b>이미지 저장</b>은 같이 누르지 마요. 같은 사진이 두 번 저장돼요.</li>
-<li>사진을 크게 보고 <b>원본 저장</b>이나 <b>보정본 저장</b>을 눌러도 같은 공유 창이 떠서 똑같이 쓸 수 있어요.</li></ol>
-<div class="card"><b>안 보일 때</b><ul>
-<li>공유 창에 '건짐에 저장'이 없으면: 공유 창 맨 아래 <b>동작 편집</b>에서 켜거나, 5번의 '공유 시트에서 보기'가 켜졌는지 확인해요.</li>
-<li>한 번에 20장씩 보내져요. 더 있으면 버튼을 한 번 더 눌러요.</li></ul></div>
+<h2>즐겨찾기(♥)는?</h2>
+<p>사진 앱에서 <b>건짐</b> 앨범을 열면 킵한 사진만 모여 있으니, ♥는 거기서 마음에 드는 것만 누르는 게 제일 쉬워요. 단축어로 ♥까지 자동으로 누르는 건 iOS 버전마다 메뉴가 달라서 뺐어요.</p>
+
+<h2>단축어 없이 하는 법</h2>
+<div class="step"><b class="n">1</b>건짐에서 <b>고른 ○장 저장</b> → 공유 창에서 <span class="en">Save Images</span>(이미지 저장)</div>
+<div class="step"><b class="n">2</b>사진 앱 → 맨 아래 최근 사진에서 오른쪽 위 <span class="en">Select</span></div>
+<div class="step"><b class="n">3</b>방금 저장된 사진들을 손가락으로 쭉 그어서 한 번에 선택</div>
+<div class="step"><b class="n">4</b>오른쪽 아래 <span class="en">···</span> → <span class="en">Add to Album</span> → <b>건짐</b></div>
 </main></body></html>
