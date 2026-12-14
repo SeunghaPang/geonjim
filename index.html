@@ -284,6 +284,7 @@ body.has #res{order:2}body.has .prefs{order:3;margin-top:22px}body.has .foot{ord
         <p class="note" id="learnTxt" style="color:var(--mute)"></p>
         <div class="vibe" id="learnPos"></div><div class="vibe neg" id="learnNeg"></div><div class="vibe" id="learnFx"></div>
         <div class="row"><label class="seg" style="flex:1">학습 반영<select id="lw"><option value="0">안 함</option><option value="1">보통</option><option value="1.8">많이</option></select></label><button class="ghost" id="learnClr" hidden>학습 초기화</button></div>
+        <p class="note" id="swSeen" style="color:var(--mute);margin-top:12px"></p><div class="row"><button class="ghost" id="swSeenClr" hidden>스와이프 기록 초기화 (다시 보기)</button></div>
       </div>
     </details>
     <details class="pref" id="feedD">
@@ -475,7 +476,7 @@ async function keepBlobs(p){
 }
 let persistAsked=false;
 function askPersist(){if(persistAsked)return;persistAsked=true;try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().then(ok=>{$('#bkSum').textContent=ok?'저장 보호 켜짐 · 새로고침해도 남아요':'새로고침해도 남아요'})}catch(e){}}
-const FEATK=['name','keep','ai','err','tf','ff','pose','obj','tl','mean','contrast','colorful','hi','lo','sharp','hash','avg'];
+const FEATK=['name','keep','swiped','ai','err','tf','ff','pose','obj','tl','mean','contrast','colorful','hi','lo','sharp','hash','avg'];
 async function saveNow(){
   try{await dbDo(['feat'],'readwrite',t=>{const o=t.objectStore('feat');P.forEach((p,i)=>{if(p.err||!p.uid)return;const r={id:p.uid,order:i};for(const k of FEATK)if(p[k]!==undefined)r[k]=p[k];o.put(r)})})}catch(e){}
 }
@@ -597,7 +598,9 @@ function renderLearn(){
   const fxs=pos.filter(r=>r.fx).map(r=>r.fx),pos2=pos.filter(r=>r.po).map(r=>r.po);
   $('#learnFx').innerHTML=(fxs.length>=2?'<b style="font-size:12.5px;width:100%">좋아하는 표정·각도</b>'+faceWordsOf(fxs).map(w=>`<span>${esc(w)}</span>`).join(''):'')+(pos2.length>=2?'<b style="font-size:12.5px;width:100%">좋아하는 포즈</b>'+poseWordsOf(pos2).map(w=>`<span>${esc(w)}</span>`).join(''):'');
   $('#learnClr').hidden=!n;$('#lw').value=String(LW);
+  const sn=P.filter(p=>p.swiped).length;$('#swSeen').textContent=sn?`지금까지 스와이프로 넘긴 사진 ${sn}장은 다시 안 나와요. (건너뛰기한 사진은 다시 나와요)`:'스와이프로 ♥/✕ 한 사진은 다시 안 나와요.';$('#swSeenClr').hidden=!sn;
 }
+$('#swSeenClr').onclick=()=>{if(!confirm('스와이프 기록을 지우고 모든 사진을 다시 넘겨볼 수 있게 할까요? (킵·빼기 표시와 학습은 그대로예요)'))return;P.forEach(p=>{p.swiped=false});saveSoon();renderLearn()};
 $('#lw').addEventListener('change',e=>{LW=+e.target.value;saveLearn();renderLearn();if(P.length){score();render()}});
 $('#learnClr').onclick=()=>{if(!confirm('스와이프로 배운 내 취향을 전부 지울까요? 킵한 사진 표시는 그대로 남아요.'))return;LEARN=[];saveLearn();renderLearn();if(P.length){score();render()}};
 
@@ -1161,7 +1164,7 @@ function render(){
   $('#twL').hidden=!hasMy();$('#tw').value=String(TW);
   $('#tsL').hidden=!(tab==='taste'&&REFS.length&&FREFS.length);$('#tsort').value=TS;
   $('#names').hidden=true;
-  updateMood();
+  updateMood();renderLearn();
 }
 
 async function aiBlob(p){const {im,url}=await loadImg(p.file);try{fit(im,1024);return await toBlob(.85)}finally{URL.revokeObjectURL(url)}}
@@ -1457,11 +1460,11 @@ $('#vfxsave').onclick=async()=>{
 let SW=null;const swU=new Map();
 const swUrl=p=>{if(!swU.has(p))swU.set(p,URL.createObjectURL(p.file));return swU.get(p)};
 function swOpen(){
-  const list=P.filter(p=>!p.err&&!p.dup&&!(p.rej&&p.keep!==true)&&p.keep!==true).sort((a,b)=>b.final-a.final);
-  if(!list.length){const m=$('#shareMsg');m.hidden=false;m.textContent='새로 넘겨볼 사진이 없어요. 이미 ♥ 킵한 사진은 스와이프에 다시 나오지 않아요.';return}
+  const list=P.filter(p=>!p.err&&!p.dup&&!(p.rej&&p.keep!==true)&&p.keep!==true&&!p.swiped).sort((a,b)=>b.final-a.final);
+  if(!list.length){const m=$('#shareMsg');m.hidden=false;m.textContent='새로 넘겨볼 사진이 없어요. 한 번 넘긴 사진은 다시 안 나와요. 다시 보려면 아래 \'내 스와이프 학습\' 칸에서 스와이프 기록을 초기화해요.';return}
   SW={list,i:0,hist:[]};$('#swp').hidden=false;document.body.style.overflow='hidden';swDraw();
 }
-function swClose(){if(!SW)return;$('#swp').hidden=true;document.body.style.overflow='';swU.forEach(u=>URL.revokeObjectURL(u));swU.clear();SW=null;$('#deck').innerHTML='';score();render()}
+function swClose(){if(!SW)return;renderLearn();$('#swp').hidden=true;document.body.style.overflow='';swU.forEach(u=>URL.revokeObjectURL(u));swU.clear();SW=null;$('#deck').innerHTML='';score();render()}
 function swMeta(p,i){const m=[`${i+1}위 후보`];if(p.learn)m.push('내 취향 '+p.learn.score);if(p.learnF)m.push('표정 '+p.learnF.score);if(p.learnP)m.push('포즈 '+p.learnP.score);if(p.album&&p.album!=='일상')m.push(p.album);if(p.taste)m.push('추구미 '+p.taste.score);if(p.face)m.push('얼굴 '+p.face.score);if(p.keep===true)m.push('♥ 킵함');if(p.tips&&p.tips[0])m.push(p.tips[0]);return m.map(t=>`<span>${esc(t)}</span>`).join('')}
 function swDraw(){
   const {list,i}=SW,d=$('#deck');$('#swUndo').disabled=!SW.hist.length;
@@ -1477,7 +1480,7 @@ function swDraw(){
 }
 function swAct(v,dir){
   if(!SW||SW.i>=SW.list.length||SW.anim)return;const p=SW.list[SW.i],c=$('#swc');
-  SW.hist.push([p,p.keep]);if(v!==undefined){p.keep=v;learnRec(p,v?1:-1)}saveSoon();
+  SW.hist.push([p,p.keep,p.swiped]);if(v!==undefined){p.keep=v;p.swiped=true;learnRec(p,v?1:-1)}saveSoon();
   const go=()=>{SW.anim=false;SW.i++;if(v!==undefined&&LW&&learnReady()){score();const rest=SW.list.splice(SW.i);rest.sort((a,b)=>b.final-a.final);SW.list.push(...rest)}swDraw()};
   if(c&&!matchMedia('(prefers-reduced-motion: reduce)').matches){SW.anim=true;c.style.transition='transform .26s ease-in,opacity .26s';const dx=(dir||0)*innerWidth*1.3;
     c.style.transform=dir?`translate(${dx}px,40px) rotate(${dir*24}deg)`:'translateY(-120%)';c.style.opacity='.2';setTimeout(go,240)}else go();
@@ -1520,7 +1523,7 @@ function swDrag(c){
 $('#swZoom').onclick=()=>{if(SW&&SW.z)SW.z.toggle()};
 $('#swGo').onclick=swOpen;$('#swClose').onclick=swClose;
 $('#swYes').onclick=()=>swAct(true,1);$('#swNo').onclick=()=>swAct(false,-1);$('#swSkip').onclick=()=>swAct(undefined,0);
-$('#swUndo').onclick=()=>{if(!SW||!SW.hist.length||SW.anim)return;const [p,k]=SW.hist.pop();p.keep=k;learnRec(p,k===true?1:k===false?-1:0);SW.i=SW.list.indexOf(p);swDraw()};
+$('#swUndo').onclick=()=>{if(!SW||!SW.hist.length||SW.anim)return;const [p,k,sw]=SW.hist.pop();p.keep=k;p.swiped=sw;learnRec(p,k===true?1:k===false?-1:0);SW.i=SW.list.indexOf(p);swDraw()};
 $('#deck').addEventListener('click',e=>{if(e.target.closest('[data-end]'))swClose()});
 document.addEventListener('keydown',e=>{if(!SW)return;if(e.key==='ArrowRight')swAct(true,1);else if(e.key==='ArrowLeft')swAct(false,-1);else if(e.key==='Escape')swClose()});
 
