@@ -113,6 +113,8 @@ details[open] .chev{transform:rotate(225deg);margin-top:4px}
 .ref button{position:absolute;top:-6px;right:-6px;width:26px;height:26px;min-height:0;padding:0;border-radius:50%;background:var(--ink);color:var(--bg);font:700 15px/1 var(--sans)}
 .pb .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .pb .row .btn{flex:1}
+.lbar{height:8px;border-radius:8px;background:var(--sf2);overflow:hidden;margin:12px 0 6px}.lbar i{display:block;height:100%;width:0;background:var(--ok);border-radius:8px;transition:width .3s}
+.vibe.neg span{background:color-mix(in srgb,var(--red) 18%,transparent)}
 .igbox{margin-top:18px;padding-top:6px;border-top:1px solid var(--line)}
 .igbox h3{font:700 15px/1.3 var(--serif);margin:12px 0 6px}
 .igbox p{margin:0 0 10px;font-size:13.5px;color:var(--mute)}
@@ -266,6 +268,16 @@ body.has #res{order:2}body.has .prefs{order:3;margin-top:22px}body.has .foot{ord
         <div class="row"><label class="btn pri" id="frefL">얼굴 사진 넣기<input id="frefFile" type="file" accept="image/*" multiple></label><button class="ghost" id="frefClr" hidden>전부 지우기</button></div>
         <p class="note msg" style="color:var(--mute)" id="fNote">처음 한 번은 얼굴 인식 파일(약 19MB)을 받아요. 와이파이에서 해두면 좋아요.</p>
         <p class="msg" id="frefMsg"></p>
+      </div>
+    </details>
+    <details class="pref" id="learnD">
+      <summary><span class="pi" aria-hidden="true">🧭</span><span class="pt"><h2>내 스와이프 학습<em id="learnN"></em></h2><span id="learnSum">넘길수록 내 취향을 배워요</span></span><span class="chev" aria-hidden="true"></span></summary>
+      <div class="pb">
+        <p>건지려고 올린 사진을 스와이프나 크게 보기에서 ♥ 킵, ✕ 빼기 할 때마다 어떤 사진을 좋아하는지 기억해요. 킵한 사진과 닮은 사진은 위로, 뺀 사진과 닮은 사진은 아래로 가요. 따로 취향 사진을 넣지 않아도 돼요. 사진 원본이 아니라 색감·밝기·구도 숫자만 저장해요.</p>
+        <div class="lbar" aria-hidden="true"><i id="lbarI"></i></div>
+        <p class="note" id="learnTxt" style="color:var(--mute)"></p>
+        <div class="vibe" id="learnPos"></div><div class="vibe neg" id="learnNeg"></div>
+        <div class="row"><label class="seg" style="flex:1">학습 반영<select id="lw"><option value="0">안 함</option><option value="1">보통</option><option value="1.8">많이</option></select></label><button class="ghost" id="learnClr" hidden>학습 초기화</button></div>
       </div>
     </details>
     <details class="pref" id="feedD">
@@ -481,7 +493,7 @@ async function restorePhotos(){
   const m=$('#restoreMsg');m.hidden=false;m.textContent=`이전에 고르던 사진 ${list.length}장과 결과를 다시 불러왔어요. 킵한 사진도 그대로예요.`;
 }
 /* 취향 설정은 localStorage와 IndexedDB 양쪽에 보관해요. 한쪽이 비면 다른 쪽에서 복구해요. */
-const prefsObj=()=>({v:1,sets:SETS,faces:FREFS,feed:FEED,opt:OPT,tw:TW,pn:PN});
+const prefsObj=()=>({v:1,sets:SETS,faces:FREFS,feed:FEED,opt:OPT,tw:TW,pn:PN,learn:LEARN,lw:LW});
 let mT=null;function mirrorSoon(){clearTimeout(mT);mT=setTimeout(async()=>{try{await dbDo(['kv'],'readwrite',t=>t.objectStore('kv').put({k:'prefs',v:prefsObj()}))}catch(e){}},400)}
 function applyPrefs(o,{force}={}){
   if(!o||o.v!==1||!o.sets||!Array.isArray(o.sets.sets))return false;
@@ -489,6 +501,7 @@ function applyPrefs(o,{force}={}){
   if(!sets.length)return false;
   SETS={cur:sets.some(t=>t.id===o.sets.cur)?o.sets.cur:sets[0].id,sets};REFS=curSet().refs;
   FREFS=(o.faces||[]).filter(okRef);FEED=(o.feed||[]).filter(okRef);
+  LEARN=(o.learn||[]).filter(okLearn).slice(-300);if([0,1,1.8].includes(o.lw))LW=o.lw;saveLearn();renderLearn();
   if(o.opt&&typeof o.opt==='object')Object.assign(OPT,{blur:!!o.opt.blur,eye:!!o.opt.eye,awk:o.opt.awk!==false});
   if(['0',0.4,0.7,0].includes(o.tw)||[0,.4,.7].includes(o.tw))TW=o.tw;if([0,10,20,30,50].includes(o.pn))PN=o.pn;
   saveRefs();saveFrefs();saveFeed();saveOpt();
@@ -498,9 +511,9 @@ function applyPrefs(o,{force}={}){
   return true;
 }
 async function restorePrefs(){
-  if(REFS.length||SETS.sets.length>1||FREFS.length||FEED.length)return;
+  if(REFS.length||SETS.sets.length>1||FREFS.length||FEED.length||LEARN.length)return;
   try{const d=await getDB();if(!d)return;const r=await new Promise((res,rej)=>{const t=d.transaction(['kv'],'readonly'),q=t.objectStore('kv').get('prefs');t.oncomplete=()=>res(q.result);t.onerror=()=>rej(t.error)});
-    if(r&&r.v&&(r.v.sets.sets.some(t=>t.refs&&t.refs.length)||(r.v.faces||[]).length||(r.v.feed||[]).length))applyPrefs(r.v)}catch(e){}
+    if(r&&r.v&&(r.v.sets.sets.some(t=>t.refs&&t.refs.length)||(r.v.faces||[]).length||(r.v.feed||[]).length||(r.v.learn||[]).length))applyPrefs(r.v)}catch(e){}
 }
 $('#bkOut').onclick=async()=>{
   const f=new File([JSON.stringify(prefsObj())],`건짐-취향백업-${new Date().toISOString().slice(0,10)}.json`,{type:'application/json'}),m=$('#bkMsg');
@@ -514,6 +527,46 @@ $('#bkIn').addEventListener('change',async e=>{
     m.textContent=applyPrefs(o)?'백업을 불러왔어요.':'이 파일은 건짐 백업이 아니에요.'}
   catch(err){m.textContent='파일을 읽지 못했어요.'}
 });
+
+/* ---- 스와이프 학습: 킵(+)·빼기(-)한 사진의 특징을 기억해서 점수에 반영 ---- */
+const LK='geonjim.learn.v1',okLearn=r=>r&&r.f&&r.f.v===1&&(r.y===1||r.y===-1)&&Array.isArray(r.f.hue);
+let LEARN=[],LW=1;
+try{const o=JSON.parse(localStorage.getItem(LK)||'null');if(o){LEARN=(o.items||[]).filter(okLearn);if([0,1,1.8].includes(o.lw))LW=o.lw}}catch(e){}
+function saveLearn(){mirrorSoon();try{localStorage.setItem(LK,JSON.stringify({lw:LW,items:LEARN}));return true}catch(e){return false}}
+const LMIN=6;
+const learnReady=()=>LEARN.filter(r=>r.y>0).length>=2&&LEARN.length>=LMIN;
+const learnConf=()=>Math.min(1,LEARN.length/24);
+function learnRec(p,y){
+  if(!p||!p.tf||!p.uid)return;
+  LEARN=LEARN.filter(r=>r.k!==p.uid);if(y)LEARN.push({k:p.uid,f:p.tf,y,t:Date.now()});
+  if(LEARN.length>300)LEARN=LEARN.slice(-300);
+  saveLearn();renderLearn();
+}
+function learnScore(f){
+  if(!f||!learnReady())return null;
+  const top=(arr,k)=>{const a=arr.map(r=>sim(f,r.f).s).sort((x,y)=>y-x).slice(0,k);return a.reduce((p,q)=>p+q,0)/a.length};
+  const pos=LEARN.filter(r=>r.y>0),neg=LEARN.filter(r=>r.y<0),a=top(pos,Math.min(3,pos.length));
+  const s=neg.length?clamp(.5+(a-top(neg,Math.min(3,neg.length)))*2.2):clamp((a-.4)/.5);
+  return{score:Math.round(100*s)};
+}
+function learnHint(){
+  const n=LEARN.length;
+  return learnReady()?`넘길수록 내 취향을 배워서 남은 사진 순서를 바꿔요 (학습 ${n}장)`:`♥와 ✕를 합쳐 ${LMIN}장 이상 넘기면(♥ 2장 이상) 취향 학습이 시작돼요 (${n}/${LMIN})`;
+}
+function renderLearn(){
+  const n=LEARN.length,pos=LEARN.filter(r=>r.y>0),neg=LEARN.filter(r=>r.y<0);
+  $('#learnN').textContent=n?`${n}장`:'';
+  $('#lbarI').style.width=Math.round(learnConf()*100)+'%';
+  const lvl=!learnReady()?'아직 배우는 중이에요':n<14?'조금 파악했어요':n<30?'어느 정도 파악했어요':'꽤 잘 파악했어요';
+  $('#learnTxt').textContent=n?`♥ ${pos.length}장 · ✕ ${neg.length}장 학습 · ${lvl}${learnReady()&&LW?` · 점수에 ${LW>1?'많이':'보통'} 반영 중`:learnReady()?' · 지금은 점수에 반영하지 않아요':''}`:'아직 배운 게 없어요. 사진을 올린 뒤 스와이프로 고르기를 해보세요.';
+  $('#learnSum').textContent=n?lvl:'넘길수록 내 취향을 배워요';
+  const L=(arr)=>arr.length>=2?styleLines(styleOf(arr.map(r=>r.f))).slice(0,3).map(w=>`<span>${esc(w)}</span>`).join(''):'';
+  $('#learnPos').innerHTML=pos.length>=2?'<b style="font-size:12.5px;width:100%">♥ 킵한 사진은</b>'+L(pos):'';
+  $('#learnNeg').innerHTML=neg.length>=2?'<b style="font-size:12.5px;width:100%">✕ 뺀 사진은</b>'+L(neg):'';
+  $('#learnClr').hidden=!n;$('#lw').value=String(LW);
+}
+$('#lw').addEventListener('change',e=>{LW=+e.target.value;saveLearn();renderLearn();if(P.length){score();render()}});
+$('#learnClr').onclick=()=>{if(!confirm('스와이프로 배운 내 취향을 전부 지울까요? 킵한 사진 표시는 그대로 남아요.'))return;LEARN=[];saveLearn();renderLearn();if(P.length){score();render()}};
 
 /* ---- 인스타 계정 연결 (중계 서버 필요, 사진은 폰에서만 분석) ---- */
 const IGK='geonjim.ig',IGW='geonjim.igw';
@@ -867,9 +920,10 @@ function score(){
     p.editL=100*(.4*Math.min(1,p.ps*1.5)+.35*(1-Math.min(1,p.hi*8))+.15*(1-Math.min(1,p.lo*3))+.1*(p.contrast<45?1:.6));
     p.base=p.ai?.65*p.ai.vibe*10+.35*p.local:p.local;
     p.taste=taste(p.tf);p.face=faceScore(p.ff);
-    const ms=[p.taste&&p.taste.score,p.face&&p.face.score].filter(v=>v!=null);
-    p.my=ms.length?ms.reduce((a,b)=>a+b,0)/ms.length:null;
-    if(p.face&&p.face.closed&&p.taste)p.my=Math.min(p.my,p.face.score);
+    p.learn=LW?learnScore(p.tf):null;
+    const ws=[[p.taste&&p.taste.score,1],[p.face&&p.face.score,1],[p.learn&&p.learn.score,1.5*LW*learnConf()]].filter(x=>x[0]!=null&&x[1]>0);
+    p.my=ws.length?ws.reduce((a,x)=>a+x[0]*x[1],0)/ws.reduce((a,x)=>a+x[1],0):null;
+    if(p.face&&p.face.closed&&(p.taste||p.learn))p.my=Math.min(p.my,p.face.score);
     p.final=p.my!=null&&TW?(1-TW)*p.base+TW*p.my:p.base;
     p.edit=p.ai?.6*p.ai.edit*10+.4*p.editL:p.editL;
     p.tips=tipsOf(p);
@@ -899,11 +953,11 @@ function score(){
   for(const p of ok){if(p.keep===true)p.pick=true;if(p.keep===false)p.pick=false}
 }
 let PN=0;try{PN=+(localStorage.getItem('geonjim.n')||0)||0}catch(e){}
-const hasMy=()=>REFS.length>0||FREFS.length>0;
+const hasMy=()=>REFS.length>0||FREFS.length>0||(LW>0&&learnReady());
 let TS='my';
 function sk(){return TS==='vibe'&&REFS.length?'vibe':TS==='face'&&FREFS.length?'face':!FREFS.length?'vibe':!REFS.length?'face':'my'}
 function sv(p){const k=sk();return k==='vibe'?(p.taste?p.taste.score:-1):k==='face'?(p.face?p.face.score:-1):p.my}
-function myLine(p){const a=[];if(p.taste)a.push('추구미 '+p.taste.score);if(p.face)a.push('얼굴 '+p.face.score);else if(FREFS.length&&p.ff&&!p.ff.n)a.push('사진에 얼굴 안 보임');return a.join(' · ')}
+function myLine(p){const a=[];if(p.taste)a.push('추구미 '+p.taste.score);if(p.learn)a.push('학습 '+p.learn.score);if(p.face)a.push('얼굴 '+p.face.score);else if(FREFS.length&&p.ff&&!p.ff.n)a.push('사진에 얼굴 안 보임');return a.join(' · ')}
 const isOut=p=>p.keep===false||(p.rej&&p.keep!==true);
 
 /* 피드 미리보기: 밝은 컷과 어두운 컷, 따뜻한 컷과 차가운 컷이 번갈아 오게 배치 */
@@ -1028,6 +1082,7 @@ function showV(){
   if(p.pick)ch.push(['추천','r']);
   ch.push([`종합 ${Math.round(p.final)}`,'']);ch.push([`보정각 ${Math.round(p.edit)}`,'y']);
   if(p.taste)ch.push([`추구미 ${p.taste.score}`,'t']);
+  if(p.learn)ch.push([`내 스와이프 취향 ${p.learn.score}`,'t']);
   if(p.face)ch.push([`얼굴 ${p.face.score}`,'t']);else if(FREFS.length&&p.ff&&!p.ff.n)ch.push(['이 사진에선 얼굴이 안 보여서 얼굴 점수는 없어요','']);
   if(eyesShut(p)&&!OPT.eye)ch.push(['눈 감은 것 같음','r']);
   if(p.blur&&!OPT.blur)ch.push(['흔들림 의심','r']);
@@ -1046,7 +1101,7 @@ function showV(){
   $('#vprev').disabled=vi===0;$('#vnext').disabled=vi>=view.length-1;
 }
 function closeV(){fxTok++;if(fxUrl){URL.revokeObjectURL(fxUrl);fxUrl=null}$('#vw').hidden=true;document.body.style.overflow='';if(vurl){URL.revokeObjectURL(vurl);vurl=null}$('#vimg').removeAttribute('src');score();render();aiPanel()}
-function setKeep(v){const p=view[vi];if(!p)return;p.keep=p.keep===v?null:v;score();showV();saveSoon()}
+function setKeep(v){const p=view[vi];if(!p)return;p.keep=p.keep===v?null:v;learnRec(p,p.keep===true?1:p.keep===false?-1:0);score();showV();saveSoon()}
 
 const MAXREF=30;
 function renderRefs(){
@@ -1167,6 +1222,7 @@ $('#frefs').addEventListener('click',e=>{const b=e.target.closest('button[data-i
 $('#frefClr').onclick=()=>{if(!confirm('얼굴 사진을 전부 지울까요?'))return;FREFS=[];saveFrefs();refaces()};
 renderFrefs();
 renderFeed();
+renderLearn();
 
 $('#file').addEventListener('change',e=>{addFiles(e.target.files);e.target.value=''});
 const dz=$('#strip');
@@ -1253,7 +1309,7 @@ function swOpen(){
   SW={list,i:0,hist:[]};$('#swp').hidden=false;document.body.style.overflow='hidden';swDraw();
 }
 function swClose(){if(!SW)return;$('#swp').hidden=true;document.body.style.overflow='';swU.forEach(u=>URL.revokeObjectURL(u));swU.clear();SW=null;$('#deck').innerHTML='';score();render()}
-function swMeta(p,i){const m=[`${i+1}위 후보`];if(p.taste)m.push('추구미 '+p.taste.score);if(p.face)m.push('얼굴 '+p.face.score);if(p.keep===true)m.push('♥ 킵함');if(p.tips&&p.tips[0])m.push(p.tips[0]);return m.map(t=>`<span>${esc(t)}</span>`).join('')}
+function swMeta(p,i){const m=[`${i+1}위 후보`];if(p.learn)m.push('내 취향 '+p.learn.score);if(p.taste)m.push('추구미 '+p.taste.score);if(p.face)m.push('얼굴 '+p.face.score);if(p.keep===true)m.push('♥ 킵함');if(p.tips&&p.tips[0])m.push(p.tips[0]);return m.map(t=>`<span>${esc(t)}</span>`).join('')}
 function swDraw(){
   const {list,i}=SW,d=$('#deck');$('#swUndo').disabled=!SW.hist.length;
   for(const [p,u] of swU)if(list.indexOf(p)<i-1||list.indexOf(p)>i+1){URL.revokeObjectURL(u);swU.delete(p)}
@@ -1261,15 +1317,15 @@ function swDraw(){
     d.innerHTML=`<div class="cardx swdone" style="background:var(--sf);color:var(--ink)"><b>다 봤어요</b><p>♥ ${k}장 킵 · ✕ ${o}장 뺌<br>킵한 사진은 무조건 추천에 들어가요.</p><button class="pri" data-end>결과 보기</button></div>`;
     ['#swNo','#swYes','#swSkip'].forEach(q=>$(q).disabled=true);return}
   ['#swNo','#swYes','#swSkip'].forEach(q=>$(q).disabled=false);
-  $('#swCount').textContent=`${i+1} / ${list.length}`;
+  $('#swCount').textContent=`${i+1} / ${list.length}`;$('#swHint').textContent=learnHint()+' · 두 번 탭하면 확대돼요';
   const nx=list[i+1],p=list[i];
   d.innerHTML=(nx?`<div class="cardx back"><img src="${nx.thumb}" alt=""></div>`:'')+`<div class="cardx" id="swc"><img src="${swUrl(p)}" alt="${esc(p.name)}"><span class="st k">KEEP</span><span class="st x">NOPE</span><div class="meta">${swMeta(p,i)}</div></div>`;
   swDrag($('#swc'));
 }
 function swAct(v,dir){
   if(!SW||SW.i>=SW.list.length||SW.anim)return;const p=SW.list[SW.i],c=$('#swc');
-  SW.hist.push([p,p.keep]);if(v!==undefined)p.keep=v;saveSoon();
-  const go=()=>{SW.anim=false;SW.i++;swDraw()};
+  SW.hist.push([p,p.keep]);if(v!==undefined){p.keep=v;learnRec(p,v?1:-1)}saveSoon();
+  const go=()=>{SW.anim=false;SW.i++;if(v!==undefined&&LW&&learnReady()){score();const rest=SW.list.splice(SW.i);rest.sort((a,b)=>b.final-a.final);SW.list.push(...rest)}swDraw()};
   if(c&&!matchMedia('(prefers-reduced-motion: reduce)').matches){SW.anim=true;c.style.transition='transform .26s ease-in,opacity .26s';const dx=(dir||0)*innerWidth*1.3;
     c.style.transform=dir?`translate(${dx}px,40px) rotate(${dir*24}deg)`:'translateY(-120%)';c.style.opacity='.2';setTimeout(go,240)}else go();
 }
@@ -1311,7 +1367,7 @@ function swDrag(c){
 $('#swZoom').onclick=()=>{if(SW&&SW.z)SW.z.toggle()};
 $('#swGo').onclick=swOpen;$('#swClose').onclick=swClose;
 $('#swYes').onclick=()=>swAct(true,1);$('#swNo').onclick=()=>swAct(false,-1);$('#swSkip').onclick=()=>swAct(undefined,0);
-$('#swUndo').onclick=()=>{if(!SW||!SW.hist.length||SW.anim)return;const [p,k]=SW.hist.pop();p.keep=k;SW.i=SW.list.indexOf(p);swDraw()};
+$('#swUndo').onclick=()=>{if(!SW||!SW.hist.length||SW.anim)return;const [p,k]=SW.hist.pop();p.keep=k;learnRec(p,k===true?1:k===false?-1:0);SW.i=SW.list.indexOf(p);swDraw()};
 $('#deck').addEventListener('click',e=>{if(e.target.closest('[data-end]'))swClose()});
 document.addEventListener('keydown',e=>{if(!SW)return;if(e.key==='ArrowRight')swAct(true,1);else if(e.key==='ArrowLeft')swAct(false,-1);else if(e.key==='Escape')swClose()});
 
