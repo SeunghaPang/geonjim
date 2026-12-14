@@ -273,6 +273,15 @@ body.has #res{order:2}body.has .prefs{order:3;margin-top:22px}body.has .foot{ord
         <p class="msg" id="feedMsg"></p>
       </div>
     </details>
+    <details class="pref" id="bkD">
+      <summary><span class="pi" aria-hidden="true">💾</span><span class="pt"><h2>저장과 백업</h2><span id="bkSum">새로고침해도 남아요</span></span><span class="chev" aria-hidden="true"></span></summary>
+      <div class="pb">
+        <p id="bkInfo">고른 사진, 분석 결과, 추구미 세트, 얼굴·피드 사진은 이 폰의 사파리 안에 저장돼서 새로고침해도 남아요. 다만 사파리는 몇 주 동안 안 쓰거나 폰 저장공간이 모자라면 웹사이트 저장 공간을 비울 수 있어요. <b>홈 화면에 추가</b>해서 쓰면 훨씬 덜 지워지고, 취향 설정은 아래 백업으로 파일에 받아두면 안전해요.</p>
+        <div class="row"><button class="pri" id="bkOut">취향 백업 파일 저장</button><label class="btn ghost" id="bkInL">백업 불러오기<input id="bkIn" type="file" accept="application/json,.json"></label></div>
+        <p class="note" style="color:var(--mute)">백업에는 추구미 세트, 얼굴 사진, 피드 사진, 설정이 들어가요. 오늘 고른 사진 원본은 용량이 커서 들어가지 않아요.</p>
+        <p class="msg" id="bkMsg"></p>
+      </div>
+    </details>
     <details class="pref" id="moodD" hidden open>
       <summary><span class="pi" aria-hidden="true">✨</span><span class="pt"><h2>내 분위기 리포트</h2><span id="moodSum">해시태그와 문구 추천</span></span><span class="chev" aria-hidden="true"></span></summary>
       <div class="pb" id="moodBody"></div>
@@ -294,12 +303,13 @@ body.has #res{order:2}body.has .prefs{order:3;margin-top:22px}body.has .foot{ord
         <button id="copy" hidden>파일명 복사</button>
       </span>
     </div>
+    <p class="hint" id="restoreMsg" hidden></p>
     <p class="hint" id="shareMsg" hidden></p>
     <div id="sheet"></div>
     <textarea class="names" id="names" readonly hidden aria-label="파일명 목록"></textarea>
   </section>
   <p class="foot" id="a2hs" hidden>사파리 아래쪽 공유 버튼 → <b>홈 화면에 추가</b>하면 앱처럼 쓸 수 있고 추구미도 안 지워져요.</p>
-  <p class="foot">고르는 사진은 저장되지 않아서 새로고침하면 사라져요. 추구미와 얼굴 사진만 작게 줄여서 이 폰에 기억해요.</p>
+  <p class="foot" id="saveNote">고른 사진과 결과는 이 폰에 저장돼서 새로고침해도 남아요. 새로 시작하려면 위의 새로 고르기를 눌러요.</p>
 </main>
 
 <nav class="dock" id="dock" hidden aria-label="빠른 동작">
@@ -386,7 +396,7 @@ const curSet=()=>SETS.sets.find(t=>t.id===SETS.cur)||SETS.sets[0];
 let REFS=curSet().refs;
 const setRefs=a=>{curSet().refs=a;REFS=a};
 let TW=0.4;try{const v=localStorage.getItem(WK);if(v!=null&&['0','0.4','0.7'].includes(v))TW=+v}catch(e){}
-function saveRefs(){try{localStorage.setItem(SK,JSON.stringify(SETS));localStorage.removeItem(RK);return true}catch(e){return false}}
+function saveRefs(){mirrorSoon();try{localStorage.setItem(SK,JSON.stringify(SETS));localStorage.removeItem(RK);return true}catch(e){return false}}
 function taste(f){
   if(!REFS.length||!f)return null;
   const all=REFS.map(r=>({r,...sim(f,r.f)})).sort((a,b)=>b.s-a.s),top=all.slice(0,3);
@@ -405,6 +415,92 @@ function vibeWords(){
   w.push(con<.17?'부드러운 대비':con>.27?'또렷한 대비':'');
   return w.filter(Boolean);
 }
+
+/* ---- 저장: IndexedDB(사진·분석 결과) + 취향 설정 복제 + 백업 ---- */
+const newUid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+let dbp=null;
+function getDB(){
+  if(dbp)return dbp;
+  dbp=new Promise(res=>{try{const r=indexedDB.open('geonjim',1);
+    r.onupgradeneeded=()=>{const d=r.result;for(const n of ['blobs','feat'])d.createObjectStore(n,{keyPath:'id'});d.createObjectStore('kv',{keyPath:'k'})};
+    r.onsuccess=()=>res(r.result);r.onerror=()=>res(null);r.onblocked=()=>res(null)}catch(e){res(null)}});
+  return dbp;
+}
+async function dbDo(stores,mode,fn){
+  const d=await getDB();if(!d)throw new Error('nodb');
+  return new Promise((res,rej)=>{const t=d.transaction(stores,mode);let out;try{out=fn(t)}catch(e){rej(e);return}
+    t.oncomplete=()=>res(out&&'result'in out?out.result:undefined);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error||new Error('abort'))});
+}
+let saveWarned=false;
+function noteSave(){if(saveWarned)return;saveWarned=true;$('#restoreMsg').hidden=false;$('#restoreMsg').textContent='폰 저장공간이 부족해서 일부 사진은 새로고침하면 사라질 수 있어요. 고른 사진은 지금 저장해 두는 게 좋아요.'}
+async function keepBlobs(p){
+  try{await dbDo(['blobs'],'readwrite',t=>t.objectStore('blobs').put({id:p.uid,file:p.file,tb:p.tb,type:p.file.type,name:p.name}));askPersist();return true}
+  catch(e){
+    try{const {im,url}=await loadImg(p.file);try{fit(im,2048);const b=await toBlob(.9);
+      await dbDo(['blobs'],'readwrite',t=>t.objectStore('blobs').put({id:p.uid,file:b,tb:p.tb,type:'image/jpeg',name:p.name,small:true}));
+      p.file=new File([b],p.name.replace(/\.[^.]+$/,'')+'.jpg',{type:'image/jpeg'});return true}finally{URL.revokeObjectURL(url)}}
+    catch(_){return false}
+  }
+}
+let persistAsked=false;
+function askPersist(){if(persistAsked)return;persistAsked=true;try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().then(ok=>{$('#bkSum').textContent=ok?'저장 보호 켜짐 · 새로고침해도 남아요':'새로고침해도 남아요'})}catch(e){}}
+const FEATK=['name','keep','ai','err','tf','ff','tl','mean','contrast','colorful','hi','lo','sharp','hash','avg'];
+async function saveNow(){
+  try{await dbDo(['feat'],'readwrite',t=>{const o=t.objectStore('feat');P.forEach((p,i)=>{if(p.err||!p.uid)return;const r={id:p.uid,order:i};for(const k of FEATK)if(p[k]!==undefined)r[k]=p[k];o.put(r)})})}catch(e){}
+}
+let svT=null;function saveSoon(){clearTimeout(svT);svT=setTimeout(saveNow,500)}
+async function wipePhotos(){try{await dbDo(['blobs','feat'],'readwrite',t=>{t.objectStore('blobs').clear();t.objectStore('feat').clear()})}catch(e){}}
+async function restorePhotos(){
+  let feats,blobs;
+  try{const d=await getDB();if(!d)return;
+    [feats,blobs]=await new Promise((res,rej)=>{const t=d.transaction(['feat','blobs'],'readonly'),a=t.objectStore('feat').getAll(),b=t.objectStore('blobs').getAll();t.oncomplete=()=>res([a.result,b.result]);t.onerror=()=>rej(t.error)})}catch(e){return}
+  if(!feats||!feats.length)return;
+  const bm=new Map(blobs.map(b=>[b.id,b]));feats.sort((a,b)=>a.order-b.order);
+  const list=[];
+  for(const f of feats){const b=bm.get(f.id);if(!b||!b.file||!b.tb)continue;
+    const p={...f,uid:f.id,i:list.length,file:b.file instanceof File?b.file:new File([b.file],b.name||f.name||'사진.jpg',{type:b.type||'image/jpeg'}),tb:b.tb,thumb:URL.createObjectURL(b.tb)};
+    if(p.keep===undefined)p.keep=null;list.push(p)}
+  if(!list.length)return;
+  P=list;score();$('#res').hidden=false;
+  document.body.classList.add('has');$('#dock').hidden=false;$('#reset').hidden=false;$('#pickL').firstChild.textContent='사진 더 넣기';
+  $('#dt').textContent='사진 더 넣기';$('#ds').textContent='추가한 사진도 같이 비교해서 다시 골라요';
+  render();aiPanel();
+  const m=$('#restoreMsg');m.hidden=false;m.textContent=`이전에 고르던 사진 ${list.length}장과 결과를 다시 불러왔어요. 킵한 사진도 그대로예요.`;
+}
+/* 취향 설정은 localStorage와 IndexedDB 양쪽에 보관해요. 한쪽이 비면 다른 쪽에서 복구해요. */
+const prefsObj=()=>({v:1,sets:SETS,faces:FREFS,feed:FEED,opt:OPT,tw:TW,pn:PN});
+let mT=null;function mirrorSoon(){clearTimeout(mT);mT=setTimeout(async()=>{try{await dbDo(['kv'],'readwrite',t=>t.objectStore('kv').put({k:'prefs',v:prefsObj()}))}catch(e){}},400)}
+function applyPrefs(o,{force}={}){
+  if(!o||o.v!==1||!o.sets||!Array.isArray(o.sets.sets))return false;
+  const sets=o.sets.sets.map(t=>({id:String(t.id),name:String(t.name||'세트').slice(0,20),refs:(t.refs||[]).filter(okRef)})).filter(t=>t.id);
+  if(!sets.length)return false;
+  SETS={cur:sets.some(t=>t.id===o.sets.cur)?o.sets.cur:sets[0].id,sets};REFS=curSet().refs;
+  FREFS=(o.faces||[]).filter(okRef);FEED=(o.feed||[]).filter(okRef);
+  if(o.opt&&typeof o.opt==='object')Object.assign(OPT,{blur:!!o.opt.blur,eye:!!o.opt.eye,awk:o.opt.awk!==false});
+  if(['0',0.4,0.7,0].includes(o.tw)||[0,.4,.7].includes(o.tw))TW=o.tw;if([0,10,20,30,50].includes(o.pn))PN=o.pn;
+  saveRefs();saveFrefs();saveFeed();saveOpt();
+  try{localStorage.setItem(WK,String(TW));localStorage.setItem('geonjim.n',String(PN))}catch(e){}
+  $('#oBlur').checked=OPT.blur;$('#oEye').checked=OPT.eye;$('#oAwk').checked=OPT.awk;
+  renderRefs();renderFrefs();renderFeed();if(P.length){score();render()}
+  return true;
+}
+async function restorePrefs(){
+  if(REFS.length||SETS.sets.length>1||FREFS.length||FEED.length)return;
+  try{const d=await getDB();if(!d)return;const r=await new Promise((res,rej)=>{const t=d.transaction(['kv'],'readonly'),q=t.objectStore('kv').get('prefs');t.oncomplete=()=>res(q.result);t.onerror=()=>rej(t.error)});
+    if(r&&r.v&&(r.v.sets.sets.some(t=>t.refs&&t.refs.length)||(r.v.faces||[]).length||(r.v.feed||[]).length))applyPrefs(r.v)}catch(e){}
+}
+$('#bkOut').onclick=async()=>{
+  const f=new File([JSON.stringify(prefsObj())],`건짐-취향백업-${new Date().toISOString().slice(0,10)}.json`,{type:'application/json'}),m=$('#bkMsg');
+  try{await shareFiles([f]);m.textContent='백업 파일을 보냈어요. "파일에 저장"을 누르면 아이폰 파일 앱에 남아요.'}
+  catch(e){if(e.name==='AbortError')return;const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove();m.textContent='백업 파일을 내려받았어요.'}
+};
+$('#bkIn').addEventListener('change',async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;const m=$('#bkMsg');
+  try{const o=JSON.parse(await f.text());
+    if(!confirm('지금 저장된 추구미 세트와 얼굴·피드 사진을 이 백업으로 바꿀까요?'))return;
+    m.textContent=applyPrefs(o)?'백업을 불러왔어요.':'이 파일은 건짐 백업이 아니에요.'}
+  catch(err){m.textContent='파일을 읽지 못했어요.'}
+});
 
 /* ---- 피드 스타일 / 분위기 리포트 ---- */
 const HUE=['빨강','주황','노랑','연두','초록','청록','하늘','파랑','보라','자주','분홍','장미'];
@@ -498,7 +594,7 @@ $('#moodBody').addEventListener('click',async e=>{
   const o=b.textContent;try{await navigator.clipboard.writeText(txt);b.textContent='복사했어요'}catch(_){b.textContent='길게 눌러 복사해요'}
   setTimeout(()=>b.textContent=o,1600);
 });
-function saveFeed(){try{localStorage.setItem(FDK,JSON.stringify(FEED));return true}catch(e){return false}}
+function saveFeed(){mirrorSoon();try{localStorage.setItem(FDK,JSON.stringify(FEED));return true}catch(e){return false}}
 function renderFeed(){
   $('#feedN').textContent=FEED.length?`${FEED.length}장`:'';
   $('#feedRefs').innerHTML=FEED.map(r=>`<div class="ref"><img src="${r.th}" alt="피드 사진"><button data-id="${esc(r.id)}" aria-label="이 사진 빼기">×</button></div>`).join('');
@@ -536,7 +632,7 @@ $('#feedSet').onclick=()=>{
 /* ---- 내 얼굴 잘 나온 사진: MediaPipe 얼굴 인식 (폰 안에서만) ---- */
 const FK='geonjim.faces.v1';
 let FREFS=[];try{FREFS=JSON.parse(localStorage.getItem(FK)||'[]').filter(r=>r&&r.f&&r.f.v===1&&r.th)}catch(e){FREFS=[]}
-function saveFrefs(){try{localStorage.setItem(FK,JSON.stringify(FREFS));return true}catch(e){return false}}
+function saveFrefs(){mirrorSoon();try{localStorage.setItem(FK,JSON.stringify(FREFS));return true}catch(e){return false}}
 let FL=null,FLp=null,fcv=null;
 let OPT={blur:true,eye:true,awk:true};try{Object.assign(OPT,JSON.parse(localStorage.getItem('geonjim.opt')||'{}'))}catch(e){}
 const needFace=()=>FREFS.length>0||OPT.eye||OPT.awk;
@@ -671,7 +767,7 @@ async function analyze(file){
     for(let y=0;y<8;y++)for(let x=0;x<8;x++){const p=(y*9+x)*4,q=p+4;hash.push(t[p]*.3+t[p+1]*.59+t[p+2]*.11>t[q]*.3+t[q+1]*.59+t[q+2]*.11?1:0)}
     for(let k=0;k<t.length;k+=4){R+=t[k];Gs+=t[k+1];Bs+=t[k+2]}
     fit(im,440);const tb=await toBlob(.8);
-    return{tf,ff,tl,mean,contrast,colorful,hi:hi/n,lo:lo/n,sharp,hash,avg:[R/72,Gs/72,Bs/72],thumb:URL.createObjectURL(tb)};
+    return{tf,ff,tl,mean,contrast,colorful,hi:hi/n,lo:lo/n,sharp,hash,avg:[R/72,Gs/72,Bs/72],tb,thumb:URL.createObjectURL(tb)};
   }finally{URL.revokeObjectURL(url)}
 }
 
@@ -683,15 +779,15 @@ async function addFiles(list){
   let done=0;
   for(const f of files){
     $('#dt').textContent=`분석 중 ${done+1} / ${files.length}`;$('#ds').textContent=f.name;
-    const p={i:P.length,file:f,name:f.name||`사진 ${P.length+1}`,keep:null};
-    try{Object.assign(p,await analyze(f))}catch(e){p.err=true}
+    const p={i:P.length,uid:newUid(),file:f,name:f.name||`사진 ${P.length+1}`,keep:null};
+    try{Object.assign(p,await analyze(f));if(!await keepBlobs(p))noteSave()}catch(e){p.err=true}
     P.push(p);done++;$('#pbar').style.width=(done/files.length*100)+'%';
     if(done%6===0)await new Promise(r=>setTimeout(r,0));
   }
   busy=false;$('#prog').hidden=true;$('#pickL').hidden=false;$('#pbar').style.width='0';$('#drop').classList.remove('busy');
   $('#dt').textContent='사진 더 넣기';$('#ds').textContent='추가한 사진도 같이 비교해서 다시 골라요';
   document.body.classList.add('has');$('#dock').hidden=false;$('#reset').hidden=false;$('#pickL').firstChild.textContent='사진 더 넣기';
-  score();$('#res').hidden=false;render();aiPanel();
+  score();$('#res').hidden=false;render();aiPanel();saveNow();
   $('#res').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
 }
 
@@ -853,7 +949,7 @@ async function runAI(){
     }
     done+=b.length;score();render();
   }
-  aiCtl=null;$('#aiStop').hidden=true;score();render();aiPanel();
+  aiCtl=null;$('#aiStop').hidden=true;score();render();aiPanel();saveSoon();
 }
 
 function openV(i){vi=i;showV();$('#vw').hidden=false;document.body.style.overflow='hidden';$('#vclose').focus()}
@@ -885,7 +981,7 @@ function showV(){
   $('#vprev').disabled=vi===0;$('#vnext').disabled=vi>=view.length-1;
 }
 function closeV(){fxTok++;if(fxUrl){URL.revokeObjectURL(fxUrl);fxUrl=null}$('#vw').hidden=true;document.body.style.overflow='';if(vurl){URL.revokeObjectURL(vurl);vurl=null}$('#vimg').removeAttribute('src');score();render();aiPanel()}
-function setKeep(v){const p=view[vi];if(!p)return;p.keep=p.keep===v?null:v;score();showV()}
+function setKeep(v){const p=view[vi];if(!p)return;p.keep=p.keep===v?null:v;score();showV();saveSoon()}
 
 const MAXREF=30;
 function renderRefs(){
@@ -926,7 +1022,7 @@ async function addRefs(list){
 $('#refFile').addEventListener('change',e=>{addRefs(e.target.files);e.target.value=''});
 $('#refs').addEventListener('click',e=>{const b=e.target.closest('button[data-id]');if(!b)return;setRefs(REFS.filter(r=>r.id!==b.dataset.id));saveRefs();retaste()});
 $('#refClr').onclick=()=>{if(!confirm(`'${curSet().name}' 세트의 추구미 사진을 전부 지울까요?`))return;setRefs([]);saveRefs();retaste()};
-$('#tw').addEventListener('change',e=>{TW=+e.target.value;try{localStorage.setItem(WK,String(TW))}catch(_){}score();render()});
+$('#tw').addEventListener('change',e=>{TW=+e.target.value;try{localStorage.setItem(WK,String(TW))}catch(_){}mirrorSoon();score();render()});
 $('#tsort').addEventListener('change',e=>{TS=e.target.value;render()});
 const askName=(q,d)=>{const v=prompt(q,d);return v==null?null:v.trim().slice(0,20)||null};
 $('#setSel').addEventListener('change',e=>{if(refBusy){renderRefs();return}SETS.cur=e.target.value;REFS=curSet().refs;saveRefs();retaste()});
@@ -935,7 +1031,7 @@ $('#setNew').onclick=()=>{if(refBusy)return;const nm=askName('새 추구미 세�
 $('#setRen').onclick=()=>{const t=curSet(),nm=askName('세트 이름',t.name);if(!nm)return;t.name=nm;saveRefs();renderRefs()};
 $('#setDel').onclick=()=>{if(refBusy||SETS.sets.length<2)return;const t=curSet();if(!confirm(`'${t.name}' 세트를 지울까요? 안에 든 추구미 사진 ${t.refs.length}장도 같이 지워져요.`))return;
   SETS.sets=SETS.sets.filter(x=>x!==t);SETS.cur=SETS.sets[0].id;REFS=curSet().refs;saveRefs();retaste()};
-function saveOpt(){try{localStorage.setItem('geonjim.opt',JSON.stringify(OPT))}catch(e){}}
+function saveOpt(){mirrorSoon();try{localStorage.setItem('geonjim.opt',JSON.stringify(OPT))}catch(e){}}
 $('#oBlur').checked=OPT.blur;$('#oEye').checked=OPT.eye;$('#oAwk').checked=OPT.awk;
 $('#oBlur').addEventListener('change',e=>{OPT.blur=e.target.checked;saveOpt();if(P.length){score();render()}});
 async function faceToggle(){
@@ -973,6 +1069,7 @@ async function faceScanAll(L){
     try{p.ff=await faceOf(p.file)}catch(e){p.ff=null}
     if(k%4===3)await new Promise(r=>setTimeout(r,0));
   }
+  saveSoon();
 }
 async function addFrefs(list){
   const files=[...list].filter(f=>/^image\//.test(f.type)||/\.(jpe?g|png|webp|heic|heif|gif)$/i.test(f.name));
@@ -1021,7 +1118,7 @@ const VZ=makeZoom($('#stage'),$('#vimg'),{start(){},move(){},end(dx,dy){if(Math.
 $('#copy').onclick=async()=>{const t=lists().pick.map(p=>p.name).join('\n');const ta=$('#names');ta.value=t;ta.hidden=false;
   try{await navigator.clipboard.writeText(t);$('#copy').textContent='복사했어요'}catch(e){ta.select();$('#copy').textContent='아래 목록을 복사해요'}
   setTimeout(()=>{$('#copy').textContent='파일명 복사'},2000)};
-$('#reset').onclick=()=>{if(busy||aiCtl)return;if(P.length>5&&!confirm('지금 고른 결과를 지우고 새로 시작할까요?'))return;document.body.classList.remove('has');$('#dock').hidden=true;$('#reset').hidden=true;$('#pickL').firstChild.textContent='사진 고르기';scrollTo(0,0);P.forEach(p=>p.thumb&&URL.revokeObjectURL(p.thumb));P=[];$('#res').hidden=true;$('#ai').hidden=true;$('#dt').textContent='사진 왕창 넣기';$('#ds').textContent='사진 앱에서 여러 장 한꺼번에 골라도 돼요';tab='pick'};
+$('#reset').onclick=()=>{if(busy||aiCtl)return;if(P.length>5&&!confirm('지금 고른 결과를 지우고 새로 시작할까요?'))return;document.body.classList.remove('has');$('#dock').hidden=true;$('#reset').hidden=true;$('#pickL').firstChild.textContent='사진 고르기';scrollTo(0,0);P.forEach(p=>p.thumb&&URL.revokeObjectURL(p.thumb));P=[];$('#res').hidden=true;$('#ai').hidden=true;$('#dt').textContent='사진 왕창 넣기';$('#ds').textContent='사진 앱에서 여러 장 한꺼번에 골라도 돼요';tab='pick';wipePhotos();$('#restoreMsg').hidden=true};
 $('#share').onclick=async()=>{
   const pk=lists().pick,n=pk.length;if(!n)return;if(shareAt>=n)shareAt=0;
   const part=pk.slice(shareAt,shareAt+CH).map(p=>p.file),m=$('#shareMsg');
@@ -1035,7 +1132,7 @@ $('#share').onclick=async()=>{
 $('#vsave').onclick=async()=>{const p=view[vi];if(!p)return;
   try{await shareFiles([p.file])}catch(e){if(e.name==='AbortError')return;
     const a=document.createElement('a');a.href=vurl;a.download=p.name;document.body.appendChild(a);a.click();a.remove()}};
-$('#pickN').addEventListener('change',e=>{PN=+e.target.value;try{localStorage.setItem('geonjim.n',String(PN))}catch(_){}score();render()});
+$('#pickN').addEventListener('change',e=>{PN=+e.target.value;try{localStorage.setItem('geonjim.n',String(PN))}catch(_){}mirrorSoon();score();render()});
 
 /* ---- 원탭 자동 보정 ---- */
 function fixParams(p){
@@ -1106,7 +1203,7 @@ function swDraw(){
 }
 function swAct(v,dir){
   if(!SW||SW.i>=SW.list.length||SW.anim)return;const p=SW.list[SW.i],c=$('#swc');
-  SW.hist.push([p,p.keep]);if(v!==undefined)p.keep=v;
+  SW.hist.push([p,p.keep]);if(v!==undefined)p.keep=v;saveSoon();
   const go=()=>{SW.anim=false;SW.i++;swDraw()};
   if(c&&!matchMedia('(prefers-reduced-motion: reduce)').matches){SW.anim=true;c.style.transition='transform .26s ease-in,opacity .26s';const dx=(dir||0)*innerWidth*1.3;
     c.style.transform=dir?`translate(${dx}px,40px) rotate(${dir*24}deg)`:'translateY(-120%)';c.style.opacity='.2';setTimeout(go,240)}else go();
@@ -1155,6 +1252,7 @@ document.addEventListener('keydown',e=>{if(!SW)return;if(e.key==='ArrowRight')sw
 
 $('#aiGo').onclick=runAI;$('#aiStop').onclick=()=>{aiCtl&&aiCtl.abort()};
 
+(async()=>{await restorePrefs();await restorePhotos();mirrorSoon();try{askPersist()}catch(e){}})();
 (async()=>{try{if(!window.claude)return;sample=await claude.use('sample');if(!sample)return;const lim=await sample.limits().catch(()=>null);imgLim=lim&&lim.images||null;if(P.length&&!busy)aiPanel()}catch(e){sample=null}})();
 }
 </script>
